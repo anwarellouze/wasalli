@@ -1,0 +1,9 @@
+# Profil production : MySQL. Variables requises : DB_URL, DB_USER, DB_PASSWORD, JWT_SECRET, ADMIN_PASSWORD
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/wasalli?useSSL=true&serverTimezone=Africa/Tunis}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # le schéma est créé par docs/schema.mysql.sql
