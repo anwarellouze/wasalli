@@ -7,6 +7,7 @@ import 'package:wasalli_core/wasalli_core.dart';
 import '../cart.dart';
 import '../widgets/restaurant_card.dart';
 import 'cart_screen.dart';
+import 'order_detail_screen.dart';
 import 'restaurant_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -225,24 +226,179 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
               }
-              return ListView.separated(
+              return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(16),
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 14),
-                itemBuilder: (context, i) => RestaurantCard(
-                  restaurant: list[i],
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
+                children: [
+                  const _ActiveOrderBanner(),
+                  for (var i = 0; i < list.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 14),
+                    RestaurantCard(
+                      restaurant: list[i],
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
                           builder: (_) =>
-                              RestaurantScreen(restaurantId: list[i].id))),
-                ),
+                              RestaurantScreen(restaurantId: list[i].id),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               );
             },
           ),
         ),
       ]),
+    );
+  }
+}
+
+class _ActiveOrderBanner extends StatefulWidget {
+  const _ActiveOrderBanner();
+
+  @override
+  State<_ActiveOrderBanner> createState() => _ActiveOrderBannerState();
+}
+
+class _ActiveOrderBannerState extends State<_ActiveOrderBanner>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+  OrderDto? _order;
+  String? _error;
+  bool _hasLoaded = false;
+  bool _fetching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _load();
+      _startTimer();
+    } else {
+      _timer?.cancel();
+    }
+  }
+
+  Future<void> _load() async {
+    if (_fetching) return;
+    _fetching = true;
+    try {
+      final orders = await context.read<WasalliApi>().orders();
+      orders.sort((a, b) => (b.createdAt ?? '').compareTo(a.createdAt ?? ''));
+      if (!mounted) return;
+      setState(() {
+        _order = orders.where((order) => !order.status.isFinal).firstOrNull;
+        _error = null;
+        _hasLoaded = true;
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = errorMessage(error);
+          _hasLoaded = true;
+        });
+      }
+    } finally {
+      _fetching = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_hasLoaded) return const SizedBox.shrink();
+    if (_error != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Suivi temporairement indisponible : $_error',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+            IconButton(
+              onPressed: _load,
+              tooltip: 'Réessayer',
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+      );
+    }
+    final order = _order;
+    if (order == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SectionCard(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => OrderDetailScreen(orderId: order.id),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Brand.blue.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.delivery_dining_rounded, color: Brand.blue),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Votre commande en cours',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      order.restaurantName ?? 'Commande #${order.id}',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              OrderStatusChip(order.status),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right_rounded),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

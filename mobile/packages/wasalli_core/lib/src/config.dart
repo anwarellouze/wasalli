@@ -21,4 +21,11 @@ class AppConfig {
 
   /// Activer les cartes Google (nécessite la clé Maps dans AndroidManifest.xml).
   static const bool mapsEnabled = bool.fromEnvironment('MAPS_ENABLED', defaultValue: false);
+
+  static const String googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+  static const String googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+  static const String facebookAppId = String.fromEnvironment('FACEBOOK_APP_ID');
+
+  static bool get googleSignInConfigured => googleWebClientId.isNotEmpty;
+  static bool get facebookSignInConfigured => facebookAppId.isNotEmpty;
 }

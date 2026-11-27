@@ -9,5 +9,6 @@ export 'src/format.dart';
 export 'src/location.dart';
 export 'src/widgets.dart';
 export 'src/login_screen.dart';
+export 'src/social_auth.dart';
 export 'src/notifications_screen.dart';
 export 'src/map_view.dart';

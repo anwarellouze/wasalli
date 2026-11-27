@@ -17,6 +17,8 @@ T _enum<T extends Enum>(List<T> values, dynamic v, T def) {
 
 enum Role { CLIENT, RESTAURANT, DRIVER, ADMIN }
 
+enum SocialProvider { GOOGLE, FACEBOOK }
+
 enum AccountStatus { ACTIVE, SUSPENDED, DISABLED }
 
 enum OpeningStatus { OPEN, CLOSED, TEMPORARILY_CLOSED }
@@ -396,6 +398,7 @@ class TrackingDto {
     this.delayMinutes,
     this.delayReason,
     this.driverName,
+    this.lastUpdatedAt,
   });
   final OrderStatus status;
   final double? driverLat;
@@ -405,6 +408,7 @@ class TrackingDto {
   final int? delayMinutes;
   final DelayReason? delayReason;
   final String? driverName;
+  final String? lastUpdatedAt;
   factory TrackingDto.fromJson(Map<String, dynamic> j) => TrackingDto(
         status: _enum(OrderStatus.values, j['status'], OrderStatus.PENDING),
         driverLat: _dn(j['driverLat']),
@@ -414,6 +418,7 @@ class TrackingDto {
         delayMinutes: _in(j['delayMinutes']),
         delayReason: j['delayReason'] == null ? null : _enum(DelayReason.values, j['delayReason'], DelayReason.OTHER),
         driverName: j['driverName'] as String?,
+        lastUpdatedAt: j['lastUpdatedAt'] as String?,
       );
 }
 

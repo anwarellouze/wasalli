@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 import 'package:wasalli_core/wasalli_core.dart';
 
@@ -12,8 +15,14 @@ const _steps = <(OrderStatus, String)>[
 ];
 
 (OrderStatus, String)? _nextStep(OrderStatus s) => switch (s) {
-      OrderStatus.ASSIGNED => (OrderStatus.PICKED_UP, "J'ai récupéré la commande"),
-      OrderStatus.PICKED_UP => (OrderStatus.ON_DELIVERY, 'Je pars chez le client'),
+      OrderStatus.ASSIGNED => (
+          OrderStatus.PICKED_UP,
+          "J'ai récupéré la commande"
+        ),
+      OrderStatus.PICKED_UP => (
+          OrderStatus.ON_DELIVERY,
+          'Je pars chez le client'
+        ),
       OrderStatus.ON_DELIVERY => (OrderStatus.DELIVERED, 'Livraison effectuée'),
       _ => null,
     };
@@ -38,8 +47,11 @@ class _ActiveScreenState extends State<ActiveScreen> {
     final all = await api.deliveryHistory();
     final active = all.where((d) => d.status.isDeliveryActive).firstOrNull;
     if (active != null && token != null) {
-      final ok = await TrackingService.start(orderId: active.orderId, token: token);
-      if (mounted && _trackingDenied == ok) setState(() => _trackingDenied = !ok);
+      final ok =
+          await TrackingService.start(orderId: active.orderId, token: token);
+      if (mounted && _trackingDenied == ok) {
+        setState(() => _trackingDenied = !ok);
+      }
     } else {
       await TrackingService.stop();
     }
@@ -63,11 +75,16 @@ class _ActiveScreenState extends State<ActiveScreen> {
   }
 
   Future<void> _incident(DeliveryDto d) async {
-    final r = await showDialog<_IncidentResult>(context: context, builder: (_) => const _IncidentDialog());
+    final r = await showDialog<_IncidentResult>(
+        context: context, builder: (_) => const _IncidentDialog());
     if (r == null || !mounted) return;
     try {
-      await context.read<WasalliApi>().reportIncident(d.orderId, r.reason, description: r.description, delayMinutes: r.minutes);
-      if (mounted) showSnack(context, 'Incident signalé. Le client est prévenu du retard.');
+      await context.read<WasalliApi>().reportIncident(d.orderId, r.reason,
+          description: r.description, delayMinutes: r.minutes);
+      if (mounted) {
+        showSnack(
+            context, 'Incident signalé. Le client est prévenu du retard.');
+      }
     } catch (e) {
       if (mounted) showSnack(context, errorMessage(e), error: true);
     }
@@ -85,18 +102,21 @@ class _ActiveScreenState extends State<ActiveScreen> {
         builder: (context, d) {
           if (d == null) {
             return LayoutBuilder(
-              builder: (context, c) => ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-                SizedBox(
-                  height: c.maxHeight,
-                  child: EmptyState(
-                    icon: Icons.delivery_dining_rounded,
-                    title: 'Aucune livraison en cours',
-                    message: 'Acceptez une livraison disponible pour la voir ici.',
-                    actionLabel: 'Voir les livraisons',
-                    onAction: widget.onFindDeliveries,
-                  ),
-                ),
-              ]),
+              builder: (context, c) => ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    SizedBox(
+                      height: c.maxHeight,
+                      child: EmptyState(
+                        icon: Icons.delivery_dining_rounded,
+                        title: 'Aucune livraison en cours',
+                        message:
+                            'Acceptez une livraison disponible pour la voir ici.',
+                        actionLabel: 'Voir les livraisons',
+                        onAction: widget.onFindDeliveries,
+                      ),
+                    ),
+                  ]),
             );
           }
           final next = _nextStep(d.status);
@@ -106,48 +126,74 @@ class _ActiveScreenState extends State<ActiveScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               Row(children: [
-                Expanded(child: Text('Commande #${d.orderId}', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+                Expanded(
+                    child: Text('Commande #${d.orderId}',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800))),
                 OrderStatusChip(d.status),
               ]),
               if (_trackingDenied) ...[
                 const SizedBox(height: 10),
-                const Banner2("Le partage de position est désactivé : le client ne peut pas vous suivre. Autorisez la localisation dans les réglages du téléphone."),
+                const Banner2(
+                    "Le partage de position est désactivé : le client ne peut pas vous suivre. Autorisez la localisation dans les réglages du téléphone."),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
+              _DeliveryMap(delivery: d),
+              const SizedBox(height: 16),
               _stepper(context, d.status),
               const SizedBox(height: 12),
               SectionCard(
                 child: Column(children: [
-                  _AddressRow(icon: Icons.storefront_rounded, caption: 'Restaurant', name: d.restaurantName, address: d.restaurantAddress),
+                  _AddressRow(
+                      icon: Icons.storefront_rounded,
+                      caption: 'Restaurant',
+                      name: d.restaurantName,
+                      address: d.restaurantAddress),
                   const Divider(height: 24),
-                  _AddressRow(icon: Icons.place_rounded, caption: 'Client', address: d.deliveryAddress),
+                  _AddressRow(
+                      icon: Icons.place_rounded,
+                      caption: 'Client',
+                      address: d.deliveryAddress),
                 ]),
               ),
               const SizedBox(height: 12),
               SectionCard(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  AmountRow('Frais de livraison', d.deliveryFee),
-                  const SizedBox(height: 6),
-                  if (cash)
-                    Banner2('À encaisser auprès du client : ${formatMoney(d.total)}')
-                  else
-                    Text('Commande déjà réglée en ligne (${paymentMethodLabel(d.paymentMethod)}).', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AmountRow('Frais de livraison', d.deliveryFee),
+                      const SizedBox(height: 6),
+                      if (cash)
+                        Banner2(
+                            'À encaisser auprès du client : ${formatMoney(d.total)}')
+                      else
+                        Text(
+                            'Commande déjà réglée en ligne (${paymentMethodLabel(d.paymentMethod)}).',
+                            style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                fontSize: 12)),
+                    ]),
               ),
-              const SizedBox(height: 12),
-              _DeliveryMap(delivery: d),
               const SizedBox(height: 16),
               if (next != null)
                 LoadingButton(
                   label: next.$2,
-                  icon: next.$1 == OrderStatus.DELIVERED ? Icons.check_circle_outline_rounded : null,
+                  icon: next.$1 == OrderStatus.DELIVERED
+                      ? Icons.check_circle_outline_rounded
+                      : null,
                   loading: _busy,
                   onPressed: () async {
                     if (next.$1 == OrderStatus.DELIVERED) {
                       final ok = await confirmDialog(
                         context,
                         title: 'Confirmer la livraison ?',
-                        message: cash ? 'Vérifiez que vous avez bien encaissé ${formatMoney(d.total)} auprès du client.' : 'Confirmez que la commande a été remise au client.',
+                        message: cash
+                            ? 'Vérifiez que vous avez bien encaissé ${formatMoney(d.total)} auprès du client.'
+                            : 'Confirmez que la commande a été remise au client.',
                         confirmLabel: 'Livrée',
                       );
                       if (!ok) return;
@@ -156,7 +202,10 @@ class _ActiveScreenState extends State<ActiveScreen> {
                   },
                 ),
               const SizedBox(height: 8),
-              OutlinedButton.icon(onPressed: () => _incident(d), icon: const Icon(Icons.report_problem_outlined), label: const Text('Signaler un incident / un retard')),
+              OutlinedButton.icon(
+                  onPressed: () => _incident(d),
+                  icon: const Icon(Icons.report_problem_outlined),
+                  label: const Text('Signaler un incident / un retard')),
             ],
           );
         },
@@ -173,9 +222,21 @@ class _ActiveScreenState extends State<ActiveScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
-              Container(width: 14, height: 14, decoration: BoxDecoration(color: i <= current ? Brand.blue : const Color(0xFFD5DCEA), shape: BoxShape.circle)),
+              Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                      color:
+                          i <= current ? Brand.blue : const Color(0xFFD5DCEA),
+                      shape: BoxShape.circle)),
               const SizedBox(width: 12),
-              Text(_steps[i].$2, style: TextStyle(fontWeight: i == current ? FontWeight.w800 : FontWeight.w500, color: i <= current ? null : Theme.of(context).colorScheme.onSurfaceVariant)),
+              Text(_steps[i].$2,
+                  style: TextStyle(
+                      fontWeight:
+                          i == current ? FontWeight.w800 : FontWeight.w500,
+                      color: i <= current
+                          ? null
+                          : Theme.of(context).colorScheme.onSurfaceVariant)),
             ]),
           ),
       ]),
@@ -184,7 +245,8 @@ class _ActiveScreenState extends State<ActiveScreen> {
 }
 
 class _AddressRow extends StatelessWidget {
-  const _AddressRow({required this.icon, required this.caption, this.name, this.address});
+  const _AddressRow(
+      {required this.icon, required this.caption, this.name, this.address});
   final IconData icon;
   final String caption;
   final String? name;
@@ -199,13 +261,18 @@ class _AddressRow extends StatelessWidget {
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(caption, style: TextStyle(color: muted, fontSize: 12)),
-          if (name != null && name!.isNotEmpty) Text(name!, style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text(address == null || address!.isEmpty ? 'Adresse non renseignée' : address!),
+          if (name != null && name!.isNotEmpty)
+            Text(name!, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(address == null || address!.isEmpty
+              ? 'Adresse non renseignée'
+              : address!),
         ]),
       ),
       IconButton(
         tooltip: "Ouvrir l'itinéraire",
-        onPressed: address == null || address!.isEmpty ? null : () => openInMaps(context, address),
+        onPressed: address == null || address!.isEmpty
+            ? null
+            : () => openInMaps(context, address),
         icon: const Icon(Icons.navigation_rounded, color: Brand.blue),
       ),
     ]);
@@ -223,27 +290,203 @@ class _DeliveryMap extends StatefulWidget {
 class _DeliveryMapState extends State<_DeliveryMap> {
   ({double lat, double lng})? _restaurant;
   ({double lat, double lng})? _client;
+  Position? _position;
+  StreamSubscription<Position>? _positionSubscription;
+  String? _gpsError;
 
   @override
   void initState() {
     super.initState();
-    if (AppConfig.mapsEnabled) {
-      geocodeAddress(widget.delivery.restaurantAddress).then((p) {
-        if (mounted) setState(() => _restaurant = p);
-      });
-      geocodeAddress(widget.delivery.deliveryAddress).then((p) {
-        if (mounted) setState(() => _client = p);
-      });
+    _loadAddresses();
+    _startGps();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DeliveryMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.delivery.restaurantAddress !=
+            widget.delivery.restaurantAddress ||
+        oldWidget.delivery.deliveryAddress != widget.delivery.deliveryAddress) {
+      _loadAddresses();
     }
+  }
+
+  Future<void> _loadAddresses() async {
+    if (!AppConfig.mapsEnabled) return;
+    final delivery = widget.delivery;
+    final results = await Future.wait([
+      geocodeAddress(delivery.restaurantAddress),
+      geocodeAddress(delivery.deliveryAddress),
+    ]);
+    if (!mounted || delivery != widget.delivery) return;
+    setState(() {
+      _restaurant = results[0];
+      _client = results[1];
+    });
+  }
+
+  Future<void> _startGps() async {
+    try {
+      final position = await currentPosition(askPermission: false);
+      if (!mounted) return;
+      setState(() {
+        _position = position;
+        _gpsError = null;
+      });
+      _positionSubscription = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.bestForNavigation,
+          distanceFilter: 10,
+        ),
+      ).listen(
+        _onPosition,
+        onError: (Object error) {
+          if (mounted) {
+            setState(() => _gpsError = locationErrorMessage(error));
+          }
+        },
+      );
+    } catch (error) {
+      if (mounted) setState(() => _gpsError = locationErrorMessage(error));
+    }
+  }
+
+  void _onPosition(Position position) {
+    if (!mounted) return;
+    setState(() {
+      _position = position;
+      _gpsError = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    _positionSubscription?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final destinationId =
+        widget.delivery.status == OrderStatus.ASSIGNED ? 'resto' : 'client';
     final pins = [
-      if (_restaurant != null) MapPin(id: 'resto', lat: _restaurant!.lat, lng: _restaurant!.lng, title: widget.delivery.restaurantName ?? 'Restaurant', hue: MapHue.orange),
-      if (_client != null) MapPin(id: 'client', lat: _client!.lat, lng: _client!.lng, title: 'Client', hue: MapHue.azure),
+      if (_restaurant != null)
+        MapPin(
+            id: 'resto',
+            lat: _restaurant!.lat,
+            lng: _restaurant!.lng,
+            title: widget.delivery.restaurantName ?? 'Restaurant',
+            hue: MapHue.orange),
+      if (_client != null)
+        MapPin(
+            id: 'client',
+            lat: _client!.lat,
+            lng: _client!.lng,
+            title: 'Client',
+            hue: MapHue.green),
+      if (_position != null)
+        MapPin(
+          id: 'driver',
+          lat: _position!.latitude,
+          lng: _position!.longitude,
+          title: 'Votre position',
+          hue: MapHue.azure,
+        ),
     ];
-    return WasalliMap(pins: pins, focusId: widget.delivery.status == OrderStatus.ASSIGNED ? 'resto' : 'client');
+    final accuracy = _position?.accuracy;
+    return SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.radar_rounded, color: Brand.blue, size: 21),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Carte de livraison',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                ),
+              ),
+              _GpsStatus(active: _position != null, error: _gpsError),
+            ],
+          ),
+          const SizedBox(height: 12),
+          WasalliMap(
+            pins: pins,
+            focusId: _position == null ? destinationId : 'driver',
+            height: 280,
+            showMyLocation: _position != null,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                _gpsError == null
+                    ? Icons.my_location_rounded
+                    : Icons.info_outline,
+                size: 16,
+                color: _gpsError == null ? Brand.success : Brand.danger,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  _gpsError ??
+                      (accuracy == null
+                          ? 'Recherche de votre position GPS…'
+                          : 'Position GPS précise à environ ${accuracy.round()} m. Mise à jour automatique.'),
+                  style: TextStyle(
+                    color: _gpsError == null ? Brand.success : Brand.danger,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GpsStatus extends StatelessWidget {
+  const _GpsStatus({required this.active, this.error});
+
+  final bool active;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = error != null
+        ? Brand.danger
+        : active
+            ? Brand.success
+            : Brand.warningText;
+    final label = error != null
+        ? 'GPS indisponible'
+        : active
+            ? 'GPS actif'
+            : 'GPS…';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.circle, size: 7, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w700, color: color),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -279,16 +522,36 @@ class _IncidentDialogState extends State<_IncidentDialog> {
       title: const Text('Signaler un incident'),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final r in DelayReason.values) ChoiceRow(title: delayReasonLabel(r), selected: _reason == r, onTap: () => setState(() => _reason = r)),
+          for (final r in DelayReason.values)
+            ChoiceRow(
+                title: delayReasonLabel(r),
+                selected: _reason == r,
+                onTap: () => setState(() => _reason = r)),
           const SizedBox(height: 8),
-          TextField(controller: _minutes, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Retard estimé (minutes)')),
+          TextField(
+              controller: _minutes,
+              keyboardType: TextInputType.number,
+              decoration:
+                  const InputDecoration(labelText: 'Retard estimé (minutes)')),
           const SizedBox(height: 8),
-          TextField(controller: _description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Précisions (facultatif)')),
+          TextField(
+              controller: _description,
+              minLines: 2,
+              maxLines: 4,
+              decoration:
+                  const InputDecoration(labelText: 'Précisions (facultatif)')),
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
-        TextButton(onPressed: () => Navigator.pop(context, _IncidentResult(_reason, _description.text.trim(), int.tryParse(_minutes.text.trim()))), child: const Text('Envoyer')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler')),
+        TextButton(
+            onPressed: () => Navigator.pop(
+                context,
+                _IncidentResult(_reason, _description.text.trim(),
+                    int.tryParse(_minutes.text.trim()))),
+            child: const Text('Envoyer')),
       ],
     );
   }

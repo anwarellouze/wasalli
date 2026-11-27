@@ -16,6 +16,8 @@ public final class Dtos {
     public record RegisterRequest(@Email @NotBlank String email, @NotBlank @Size(min = 8, max = 100) String password,
                                   @NotBlank String fullName, String phone) {}
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+    public record SocialLoginRequest(@NotNull Role role, @NotNull SocialProvider provider,
+                                     @NotBlank @Size(max = 8192) String credential) {}
     public record AuthResponse(String token, Role role, Long userId, String fullName) {}
 
     // ---- Utilisateurs
@@ -84,7 +86,8 @@ public final class Dtos {
                            Long driverId, String driverName, LocalDateTime createdAt, LocalDateTime updatedAt) {}
     public record TipRequest(@NotNull @DecimalMin("0") @DecimalMax("200") BigDecimal amount) {}
     public record TrackingDto(OrderStatus status, Double driverLat, Double driverLng, Double distanceKm, Integer etaMinutes,
-                              Integer delayMinutes, DelayReason delayReason, String driverName, List<String> timeline) {}
+                              Integer delayMinutes, DelayReason delayReason, String driverName, LocalDateTime lastUpdatedAt,
+                              List<String> timeline) {}
 
     // ---- Livraisons / livreur
     public record DeliveryDto(Long id, Long orderId, String restaurantName, String restaurantAddress, String deliveryAddress,

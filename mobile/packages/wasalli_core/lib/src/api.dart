@@ -114,6 +114,17 @@ class WasalliApi {
   Future<AuthResponse> login(String email, String password) async =>
       AuthResponse.fromJson(_map(await _send('POST', '/auth/login', body: {'email': email, 'password': password})));
 
+  Future<AuthResponse> socialLogin({
+    required Role role,
+    required SocialProvider provider,
+    required String credential,
+  }) async =>
+      AuthResponse.fromJson(_map(await _send('POST', '/auth/social', body: {
+        'role': role.name,
+        'provider': provider.name,
+        'credential': credential,
+      })));
+
   Future<AuthResponse> register({required String email, required String password, required String fullName, String? phone}) async =>
       AuthResponse.fromJson(_map(await _send('POST', '/auth/register', body: {
         'email': email,

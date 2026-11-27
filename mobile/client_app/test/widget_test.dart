@@ -56,6 +56,8 @@ void main() {
 
     expect(find.text('Connexion'), findsOneWidget);
     expect(find.text('Adresse email'), findsOneWidget);
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Facebook'), findsOneWidget);
 
     await tester.tap(find.text('Pas encore de compte ? Créer un compte'));
     await tester.pumpAndSettle();

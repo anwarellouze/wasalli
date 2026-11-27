@@ -5,6 +5,7 @@ public final class Enums {
     private Enums() {}
 
     public enum Role { CLIENT, RESTAURANT, DRIVER, ADMIN }
+    public enum SocialProvider { GOOGLE, FACEBOOK }
     public enum AccountStatus { ACTIVE, SUSPENDED, DISABLED }
     public enum RestaurantStatus { ACTIVE, INACTIVE }
     /** Statut d'ouverture calculé (section 8). */

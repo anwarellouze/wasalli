@@ -38,9 +38,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final order = await api.order(widget.orderId);
     TrackingDto? tracking;
     if (order.status.isDeliveryActive || order.status == OrderStatus.READY) {
-      try {
-        tracking = await api.tracking(widget.orderId);
-      } catch (_) {}
+      tracking = await api.tracking(widget.orderId);
     }
     _lastStatus = order.status;
     return _OrderState(order, tracking);
@@ -191,19 +189,36 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget _tracking(BuildContext context, OrderDto o, TrackingDto? t) {
     final driver = t?.driverName ?? o.driverName;
     final distance = formatDistanceKm(t?.distanceKm);
+    final hasDriverPosition = t?.driverLat != null && t?.driverLng != null;
     final pins = <MapPin>[
-      if (t?.driverLat != null && t?.driverLng != null)
+      if (hasDriverPosition)
         MapPin(id: 'driver', lat: t!.driverLat!, lng: t.driverLng!, title: 'Livreur', hue: MapHue.azure),
     ];
     return SectionCard(
       title: 'Livraison en direct',
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (driver != null) Text('Livreur : $driver'),
+        const SizedBox(height: 8),
+        StatusChip(
+          _gpsStatus(t),
+          tone: hasDriverPosition ? Tone.success : Tone.warning,
+        ),
         const SizedBox(height: 6),
         Wrap(spacing: 18, children: [
           if (t?.etaMinutes != null) Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.schedule_rounded, size: 18), Text('  ~${t!.etaMinutes} min', style: const TextStyle(fontWeight: FontWeight.w700))]),
           if (distance != null) Text('à $distance', style: const TextStyle(fontWeight: FontWeight.w700)),
         ]),
+        if (hasDriverPosition && t?.lastUpdatedAt != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Dernière position reçue : ${formatDateTime(t!.lastUpdatedAt)}',
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
+          ),
+        ],
+        if (!hasDriverPosition) ...[
+          const SizedBox(height: 8),
+          const Banner2('La position du livreur apparaîtra dès que son GPS aura transmis le premier signal.'),
+        ],
         if ((t?.delayMinutes ?? 0) > 0) ...[
           const SizedBox(height: 8),
           Banner2('Retard estimé de ${t!.delayMinutes} min${t.delayReason == null ? '' : ' · ${delayReasonLabel(t.delayReason!)}'}'),
@@ -212,6 +227,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _DestinationMap(address: o.deliveryAddress, driverPins: pins),
       ]),
     );
+  }
+
+  String _gpsStatus(TrackingDto? tracking) {
+    if (tracking?.driverLat == null || tracking?.driverLng == null) {
+      return 'Position GPS en attente';
+    }
+    final updatedAt = DateTime.tryParse(tracking?.lastUpdatedAt ?? '');
+    if (updatedAt == null) return 'Livreur détecté';
+    final age = DateTime.now().difference(updatedAt);
+    if (age.isNegative || age.inSeconds < 45) return 'Livreur détecté · GPS en direct';
+    if (age.inMinutes < 10) return 'Livreur détecté · signal GPS ancien';
+    return 'Dernière position connue';
   }
 
   Widget _items(BuildContext context, OrderDto o) {
@@ -274,7 +301,7 @@ class _DestinationMapState extends State<_DestinationMap> {
   Widget build(BuildContext context) {
     final pins = [
       ...widget.driverPins,
-      if (_dest != null) MapPin(id: 'dest', lat: _dest!.lat, lng: _dest!.lng, title: 'Destination'),
+      if (_dest != null) MapPin(id: 'dest', lat: _dest!.lat, lng: _dest!.lng, title: 'Destination', hue: MapHue.green),
     ];
     return WasalliMap(pins: pins, focusId: widget.driverPins.isNotEmpty ? 'driver' : 'dest');
   }

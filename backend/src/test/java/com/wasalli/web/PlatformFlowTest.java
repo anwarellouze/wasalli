@@ -118,6 +118,7 @@ class PlatformFlowTest {
         JsonNode tracking = call(get("/api/client/orders/" + orderId + "/tracking"), client, null, 200);
         assertEquals("ON_DELIVERY", tracking.get("status").asText());
         assertFalse(tracking.get("driverLat").isNull());
+        assertFalse(tracking.get("lastUpdatedAt").isNull());
         assertEquals(15, tracking.get("delayMinutes").asInt());
 
         call(post("/api/driver/deliveries/" + orderId + "/status"), driver, Map.of("status", "DELIVERED"), 200);

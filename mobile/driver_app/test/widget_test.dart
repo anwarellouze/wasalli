@@ -25,6 +25,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Connexion'), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Facebook'), findsOneWidget);
     expect(find.text('Pas encore de compte ? Créer un compte'), findsNothing);
   });
 }

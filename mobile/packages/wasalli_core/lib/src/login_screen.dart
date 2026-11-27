@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'api.dart';
 import 'models.dart';
 import 'session.dart';
+import 'social_auth.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 /// Écran de connexion commun (client / livreur). L'inscription n'est proposée qu'aux clients.
@@ -70,6 +72,35 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _socialLogin(SocialProvider provider) async {
+    final api = context.read<WasalliApi>();
+    final session = context.read<Session>();
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final credential = await SocialAuth.signIn(provider);
+      if (credential == null || !mounted) return;
+      final response = await api.socialLogin(
+        role: widget.expectedRole,
+        provider: provider,
+        credential: credential,
+      );
+      if (response.role != widget.expectedRole) {
+        setState(() => _error = widget.expectedRole == Role.CLIENT
+            ? "Ce compte n'est pas un compte client."
+            : "Ce compte n'est pas un compte livreur.");
+      } else {
+        await session.save(response);
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = errorMessage(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -121,6 +152,36 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 20),
                 LoadingButton(label: _register ? 'Créer mon compte' : 'Se connecter', loading: _loading, onPressed: _submit),
+                const SizedBox(height: 18),
+                Row(children: [
+                  const Expanded(child: Divider()),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'ou continuer avec',
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
+                    ),
+                  ),
+                  const Expanded(child: Divider()),
+                ]),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _loading ? null : () => _socialLogin(SocialProvider.GOOGLE),
+                      icon: Text('G', style: TextStyle(fontWeight: FontWeight.w800, color: Brand.danger)),
+                      label: const Text('Google'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _loading ? null : () => _socialLogin(SocialProvider.FACEBOOK),
+                      icon: const Icon(Icons.facebook_rounded, color: Color(0xFF1877F2)),
+                      label: const Text('Facebook'),
+                    ),
+                  ),
+                ]),
                 if (widget.allowRegister) ...[
                   const SizedBox(height: 8),
                   TextButton(

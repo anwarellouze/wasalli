@@ -23,12 +23,12 @@ wasalli/
 | Client | `client@wasalli.tn` / `Demo12345!` |
 | Livreur | `driver@wasalli.tn` / `Demo12345!` |
 
-## Ce qui a été vérifié, et ce qui ne l'a pas été
+## Vérifications actuelles
 
 | Partie | État |
 |---|---|
-| Web (2 apps) | Compile sans erreur ; parcourue dans un navigateur avec une API simulée (captures dans `docs/captures`). **Non testée contre le vrai backend.** |
-| Backend | Écrit avec tests unitaires et d'intégration, mais **non compilé ni testé** dans l'environnement de développement (Maven Central inaccessible). Vérifications statiques seulement. |
-| Flutter (2 apps) | **Non compilé ni analysé** (SDK Flutter et pub.dev inaccessibles). Vérifications statiques seulement (imports, équilibre des blocs) ; prévoir de petites corrections au premier `flutter analyze`. |
+| Web (admin et restaurant) | Les deux builds de production réussissent. L'intégration en direct avec le backend n'a pas été vérifiée. |
+| Backend | `mvn -q test` réussit avec la base H2 de test. Le déploiement sur une base MySQL de production reste à vérifier. |
+| Flutter (client et livreur) | `flutter analyze` et `flutter test` réussissent pour les deux applications ; les deux APK Android debug se compilent. Les applications n'ont pas été testées sur des appareils physiques. |
 
-Premier réflexe conseillé : `mvn test` dans `backend/`, puis lancer le backend et les apps web ensemble — c'est là que les éventuels écarts de contrat apparaîtront en premier.
+La compilation Android du livreur signale un avertissement non bloquant concernant la compatibilité future du plugin `flutter_foreground_task` avec Kotlin intégré.

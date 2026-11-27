@@ -231,12 +231,14 @@ public class DeliveryService {
         Delivery d = deliveries.findByOrderId(o.getId()).orElse(null);
         Double lat = null, lng = null, dist = null;
         Integer eta = null;
+        java.time.LocalDateTime lastUpdatedAt = null;
         // La position n'est exposée que pendant la livraison active (contrôle d'accès GPS, section 41).
         if (d != null && ACTIVE.contains(o.getStatus())) {
             DeliveryTracking last = tracking.findFirstByDeliveryIdOrderByRecordedAtDesc(d.getId()).orElse(null);
             if (last != null) {
                 lat = last.getLatitude();
                 lng = last.getLongitude();
+                lastUpdatedAt = last.getRecordedAt();
                 if (o.getDeliveryLat() != null && o.getDeliveryLng() != null) {
                     dist = Geo.distanceKm(lat, lng, o.getDeliveryLat(), o.getDeliveryLng());
                     eta = (int) Math.ceil(dist / AVERAGE_SPEED_KMH * 60) + d.getDelayMinutes();
@@ -244,7 +246,8 @@ public class DeliveryService {
             }
         }
         return new TrackingDto(o.getStatus(), lat, lng, dist, eta, d == null ? 0 : d.getDelayMinutes(),
-                d == null ? null : d.getDelayReason(), d == null ? null : d.getDriver().getFullName(), timeline(o.getStatus()));
+                d == null ? null : d.getDelayReason(), d == null ? null : d.getDriver().getFullName(),
+                lastUpdatedAt, timeline(o.getStatus()));
     }
 
     static List<String> timeline(OrderStatus s) {

@@ -32,6 +32,41 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080 --dart-define=MAPS_E
 - Émulateur Android : `10.0.2.2` = votre PC. **Téléphone réel** : mettez l'IP du PC (ex. `http://192.168.1.20:8080`), même Wi-Fi.
 - Le trafic HTTP en clair est autorisé (développement uniquement) : à retirer en production, avec HTTPS.
 
+### Icônes Android
+
+Pour générer les icônes Wasalli des deux applications, depuis la racine du dépôt :
+
+```powershell
+cd mobile\client_app
+flutter test test\generate_wasalli_icons_test.dart
+```
+
+### Connexion Google et Facebook
+
+Les deux applications utilisent le même écran de connexion et le même endpoint sécurisé. Google et Meta doivent être configurés dans leurs consoles développeur ; sans identifiants valides, les boutons affichent une erreur de configuration. Ne placez jamais le secret Facebook dans une application mobile : seul le backend le reçoit.
+
+- Google : configurez un client OAuth Web (ID serveur) et un client Android associé au package et au certificat SHA-1. Configurez aussi un client iOS pour chaque bundle ID si vous publiez sur iOS.
+- Facebook : activez la permission `email`, puis configurez l'App ID, le Client Token et le secret dans Meta for Developers.
+- Le backend reçoit `GOOGLE_OAUTH_CLIENT_ID`, `FACEBOOK_APP_ID` et `FACEBOOK_APP_SECRET` dans son environnement.
+
+Depuis `mobile`, configurez Android pour chaque application :
+
+```powershell
+python tool\setup_android.py client_app --facebook-app-id VOTRE_APP_ID --facebook-client-token VOTRE_CLIENT_TOKEN
+python tool\setup_android.py driver_app --facebook-app-id VOTRE_APP_ID --facebook-client-token VOTRE_CLIENT_TOKEN
+```
+
+Puis fournissez les identifiants publics lors du lancement Flutter :
+
+```powershell
+Set-Location client_app
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080 --dart-define=GOOGLE_WEB_CLIENT_ID=VOTRE_CLIENT_ID_WEB --dart-define=FACEBOOK_APP_ID=VOTRE_APP_ID
+Set-Location ..\driver_app
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080 --dart-define=GOOGLE_WEB_CLIENT_ID=VOTRE_CLIENT_ID_WEB --dart-define=FACEBOOK_APP_ID=VOTRE_APP_ID
+```
+
+Avant de démarrer le backend, définissez dans son environnement `GOOGLE_OAUTH_CLIENT_ID` (le même ID Web), `FACEBOOK_APP_ID` et `FACEBOOK_APP_SECRET`. Sur une base MySQL Wasalli déjà créée, exécutez une fois `backend/docs/migration-social-identities.mysql.sql`. Pour iOS, renseignez dans les réglages de build Xcode `FACEBOOK_APP_ID`, `FACEBOOK_CLIENT_TOKEN`, `GOOGLE_IOS_CLIENT_ID` et `GOOGLE_REVERSED_CLIENT_ID` pour chaque application. Le backend crée automatiquement les nouveaux comptes clients ; la connexion livreur reste réservée aux comptes créés par Wasalli.
+
 ### Exécuter le client dans Chrome
 
 Depuis `mobile\client_app`, lancez `flutter run -d chrome --web-port=4202`. Le navigateur utilise `http://localhost:8080` par défaut, et le backend autorise l'origine de développement `http://localhost:4202` pour les requêtes CORS.
