@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
-  AdminRestaurantCreate, Api, CatalogDto, ConfirmService, EmptyComponent, IconComponent, LoadingComponent, ModalComponent,
+  AdminRestaurantCreate, Api, CatalogDto, ConfirmService, EmptyComponent, IconComponent, InitialProductRequest, LoadingComponent, ModalComponent,
   OpeningBadgeComponent, PageHeaderComponent, PagerComponent, RestaurantFields, RestaurantFormComponent, RestaurantSummary,
   ToastService, errorMessage, loadable, matches,
 } from '@shared';
@@ -74,6 +74,73 @@ type Filter = 'ALL' | 'OPEN' | 'CLOSED' | 'INACTIVE';
           </div>
           @if (ownerError()) { <div class="alert error" role="alert"><ws-icon name="warning" /><span>{{ ownerError() }}</span></div> }
           <div class="divider"></div>
+          <div class="stack">
+            <div>
+              <h3>Produits initiaux (facultatif)</h3>
+              <p class="hint">Ajoutez les catégories puis les produits : ils seront disponibles à la commande dès la création. Vous pourrez compléter le menu ensuite.</p>
+            </div>
+            <div class="field">
+              <label for="initial-category-name">Catégories initiales</label>
+              <div class="row">
+                <input id="initial-category-name" class="input" maxlength="80" placeholder="Ex. Plats, Boissons…"
+                       [ngModel]="initialCategoryName()" (ngModelChange)="initialCategoryName.set($event)" />
+                <button type="button" class="btn secondary" (click)="addInitialCategory()" [disabled]="busy()">
+                  <ws-icon name="plus" [size]="16" /> Ajouter catégorie
+                </button>
+              </div>
+              @if (initialCategoryError()) { <span class="error-text">{{ initialCategoryError() }}</span> }
+              @if (initialCategories().length > 0) {
+                <div class="chips" style="margin-top:8px">
+                  @for (category of initialCategories(); track category) {
+                    <span class="chip on">{{ category }}
+                      <button type="button" class="btn ghost icon" style="width:20px;min-height:20px"
+                              (click)="removeInitialCategory(category)" [attr.aria-label]="'Retirer ' + category">
+                        <ws-icon name="close" [size]="12" />
+                      </button>
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="initial-product-name">Nom du produit</label>
+                <input id="initial-product-name" class="input" maxlength="120" [ngModel]="initialProductName()" (ngModelChange)="initialProductName.set($event)" /></div>
+              <div class="field"><label for="initial-product-price">Prix (DT)</label>
+                <input id="initial-product-price" class="input" type="number" min="0" step="0.1" [ngModel]="initialProductPrice()" (ngModelChange)="initialProductPrice.set($event)" /></div>
+              <div class="field"><label for="initial-product-category">Catégorie</label>
+                <select id="initial-product-category" class="select" [ngModel]="initialProductCategory()" (ngModelChange)="initialProductCategory.set($event)">
+                  <option value="">Sans catégorie</option>
+                  @for (category of initialCategories(); track category) { <option [value]="category">{{ category }}</option> }
+                </select></div>
+              <div class="field full"><label for="initial-product-description">Description (facultative)</label>
+                <input id="initial-product-description" class="input" maxlength="1000" [ngModel]="initialProductDescription()" (ngModelChange)="initialProductDescription.set($event)" /></div>
+            </div>
+            @if (initialProductError()) { <div class="alert error" role="alert"><ws-icon name="warning" /><span>{{ initialProductError() }}</span></div> }
+            <div class="row" style="justify-content:flex-end">
+              <button type="button" class="btn secondary" (click)="addInitialProduct()" [disabled]="busy()">
+                <ws-icon name="plus" [size]="16" /> Ajouter le produit
+              </button>
+            </div>
+            @if (initialProducts().length > 0) {
+              <div class="panel">
+                <div class="panel-head"><h4>Produits ajoutés</h4><span class="faint">{{ initialProducts().length }}</span></div>
+                <div class="panel-body stack">
+                  @for (product of initialProducts(); track $index; let i = $index) {
+                    <div class="row">
+                      <div><div class="cell-main">{{ product.name }}</div>
+                        @if (product.categoryName) { <div class="cell-sub">{{ product.categoryName }}</div> }
+                        @if (product.description) { <div class="cell-sub">{{ product.description }}</div> }</div>
+                      <span class="spacer"></span><span class="num">{{ product.price }} DT</span>
+                      <button type="button" class="btn ghost sm" (click)="removeInitialProduct(i)" [attr.aria-label]="'Retirer ' + product.name">
+                        <ws-icon name="trash" [size]="16" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+          <div class="divider"></div>
           <h3>Informations du restaurant</h3>
           <ws-restaurant-form [catalog]="catalog.data()" [busy]="busy()" submitLabel="Créer le restaurant" (submitted)="create($event)" />
         </div>
@@ -90,6 +157,9 @@ export class RestaurantsPage {
   query = signal(''); filter = signal<Filter>('ALL'); page = signal(1);
   creating = signal(false); busy = signal(false);
   ownerName = signal(''); ownerEmail = signal(''); ownerPassword = signal(''); ownerError = signal<string | null>(null);
+  initialProductName = signal(''); initialProductDescription = signal(''); initialProductPrice = signal<number | null>(null);
+  initialProductCategory = signal(''); initialProducts = signal<InitialProductRequest[]>([]); initialProductError = signal<string | null>(null);
+  initialCategoryName = signal(''); initialCategories = signal<string[]>([]); initialCategoryError = signal<string | null>(null);
 
   filters: { key: Filter; label: string }[] = [
     { key: 'ALL', label: 'Tous' }, { key: 'OPEN', label: 'Ouverts' }, { key: 'CLOSED', label: 'Fermés' }, { key: 'INACTIVE', label: 'Désactivés' },
@@ -103,7 +173,54 @@ export class RestaurantsPage {
   filtered = computed(() => this.list.data().filter((r) => this.inFilter(r, this.filter()) && matches(this.query(), r.name, r.address, ...r.types, ...r.cuisines, ...r.specialties)));
   pageItems = computed(() => this.filtered().slice((this.page() - 1) * 15, this.page() * 15));
 
-  openCreate() { this.ownerName.set(''); this.ownerEmail.set(''); this.ownerPassword.set(''); this.ownerError.set(null); this.creating.set(true); }
+  openCreate() {
+    this.ownerName.set(''); this.ownerEmail.set(''); this.ownerPassword.set(''); this.ownerError.set(null);
+    this.initialProductName.set(''); this.initialProductDescription.set(''); this.initialProductPrice.set(null);
+    this.initialProductCategory.set(''); this.initialProducts.set([]); this.initialProductError.set(null);
+    this.initialCategoryName.set(''); this.initialCategories.set([]); this.initialCategoryError.set(null); this.creating.set(true);
+  }
+
+  addInitialCategory() {
+    const name = this.initialCategoryName().trim();
+    if (!name || name.length > 80) {
+      this.initialCategoryError.set('Indiquez un nom de catégorie (80 caractères maximum).');
+      return;
+    }
+    if (this.initialCategories().some((category) => category.toLowerCase() === name.toLowerCase())) {
+      this.initialCategoryError.set('Cette catégorie a déjà été ajoutée.');
+      return;
+    }
+    this.initialCategories.update((categories) => [...categories, name]);
+    this.initialProductCategory.set(name);
+    this.initialCategoryName.set(''); this.initialCategoryError.set(null);
+  }
+
+  removeInitialCategory(name: string) {
+    if (this.initialProducts().some((product) => product.categoryName === name)) {
+      this.initialCategoryError.set('Cette catégorie est utilisée par un produit.');
+      return;
+    }
+    this.initialCategories.update((categories) => categories.filter((category) => category !== name));
+    if (this.initialProductCategory() === name) this.initialProductCategory.set('');
+    this.initialCategoryError.set(null);
+  }
+
+  addInitialProduct() {
+    const name = this.initialProductName().trim();
+    const price = this.initialProductPrice();
+    if (!name || name.length > 120 || price === null || !Number.isFinite(price) || price < 0) {
+      this.initialProductError.set('Indiquez un nom et un prix valide (positif ou nul).');
+      return;
+    }
+    this.initialProducts.update((products) => [...products, {
+      name, price, description: this.initialProductDescription().trim() || null,
+      categoryName: this.initialProductCategory() || null,
+    }]);
+    this.initialProductName.set(''); this.initialProductDescription.set(''); this.initialProductPrice.set(null);
+    this.initialProductError.set(null);
+  }
+
+  removeInitialProduct(index: number) { this.initialProducts.update((products) => products.filter((_, i) => i !== index)); }
 
   create(f: RestaurantFields) {
     if (!this.ownerName().trim() || !this.ownerEmail().trim() || this.ownerPassword().length < 8) {
@@ -112,7 +229,10 @@ export class RestaurantsPage {
     }
     this.ownerError.set(null);
     this.busy.set(true);
-    const body: AdminRestaurantCreate = { ownerEmail: this.ownerEmail().trim(), ownerPassword: this.ownerPassword(), ownerName: this.ownerName().trim(), restaurant: f };
+    const body: AdminRestaurantCreate = {
+      ownerEmail: this.ownerEmail().trim(), ownerPassword: this.ownerPassword(), ownerName: this.ownerName().trim(),
+      restaurant: f, initialCategories: this.initialCategories(), initialProducts: this.initialProducts(),
+    };
     this.api.admin.createRestaurant(body).subscribe({
       next: (r) => { this.busy.set(false); this.creating.set(false); this.toast.success(`« ${r.name} » a été créé. Pensez à lui ajouter un abonnement.`); this.list.reload(); },
       error: (e) => { this.busy.set(false); this.toast.error(errorMessage(e)); },

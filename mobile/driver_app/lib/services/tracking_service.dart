@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:wasalli_core/wasalli_core.dart';
@@ -63,8 +64,10 @@ class _LocationTaskHandler extends TaskHandler {
 class TrackingService {
   TrackingService._();
   static int? _currentOrder;
+  static bool get isSupported => !kIsWeb;
 
   static void init() {
+    if (!isSupported) return;
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: 'wasalli_tracking',
@@ -85,11 +88,22 @@ class TrackingService {
 
   /// Demande les permissions (position, notification) puis démarre le suivi. Renvoie false si refusé.
   static Future<bool> start({required int orderId, required String token}) async {
-    if (_currentOrder == orderId && await FlutterForegroundTask.isRunningService) return true;
+    if (!isSupported) {
+      return false;
+    }
+    if (_currentOrder == orderId &&
+        await FlutterForegroundTask.isRunningService) {
+      return true;
+    }
 
     var perm = await Geolocator.checkPermission();
-    if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-    if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return false;
+    if (perm == LocationPermission.denied) {
+      perm = await Geolocator.requestPermission();
+    }
+    if (perm == LocationPermission.denied ||
+        perm == LocationPermission.deniedForever) {
+      return false;
+    }
 
     final notif = await FlutterForegroundTask.checkNotificationPermission();
     if (notif != NotificationPermission.granted) {
@@ -116,8 +130,13 @@ class TrackingService {
 
   static Future<void> stop() async {
     _currentOrder = null;
+    if (!isSupported) {
+      return;
+    }
     try {
-      if (await FlutterForegroundTask.isRunningService) await FlutterForegroundTask.stopService();
+      if (await FlutterForegroundTask.isRunningService) {
+        await FlutterForegroundTask.stopService();
+      }
     } catch (_) {}
   }
 }

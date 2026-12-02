@@ -23,11 +23,13 @@ import com.wasalli.domain.Enums.OpeningStatus;
 import com.wasalli.domain.Enums.OrderStatus;
 import com.wasalli.domain.Enums.PaymentMethod;
 import com.wasalli.domain.Enums.PaymentStatus;
+import com.wasalli.domain.Enums.PromotionType;
 import com.wasalli.domain.Enums.RestaurantStatus;
 import com.wasalli.domain.Enums.RewardType;
 import com.wasalli.domain.Enums.SubscriptionStatus;
 import com.wasalli.domain.OrderItem;
 import com.wasalli.domain.Payment;
+import com.wasalli.domain.Promotion;
 import com.wasalli.domain.Product;
 import com.wasalli.domain.ProductOption;
 import com.wasalli.domain.ProductOptionValue;
@@ -76,6 +78,7 @@ public class OrderService {
     private final TipRepository tips;
     private final SubscriptionRepository subscriptions;
     private final RewardRedemptionRepository redemptions;
+    private final PromotionService promotions;
     private final OpeningService opening;
     private final NotificationService notifications;
 
@@ -83,7 +86,7 @@ public class OrderService {
                         ProductOptionRepository optionRepo, AddressRepository addresses, UserRepository users,
                         PaymentRepository payments, DeliveryRepository deliveries, TipRepository tips,
                         SubscriptionRepository subscriptions, RewardRedemptionRepository redemptions,
-                        OpeningService opening, NotificationService notifications) {
+                        PromotionService promotions, OpeningService opening, NotificationService notifications) {
         this.orders = orders;
         this.restaurants = restaurants;
         this.products = products;
@@ -95,6 +98,7 @@ public class OrderService {
         this.tips = tips;
         this.subscriptions = subscriptions;
         this.redemptions = redemptions;
+        this.promotions = promotions;
         this.opening = opening;
         this.notifications = notifications;
     }
@@ -102,7 +106,7 @@ public class OrderService {
     // ------------------------------------------------------------------ client
 
     private record Priced(List<OrderItem> items, BigDecimal subtotal, BigDecimal fee, BigDecimal discount,
-                          RewardRedemption redemption) {
+                          RewardRedemption redemption, Promotion promotion) {
         BigDecimal total() { return subtotal.add(fee).subtract(discount); }
     }
 
@@ -111,13 +115,17 @@ public class OrderService {
     @Transactional(readOnly = true)
     public QuoteResponse quote(Long clientId, QuoteRequest req) {
         Restaurant r = restaurants.findById(req.restaurantId()).orElseThrow(() -> ApiException.notFound("Restaurant"));
-        Priced p = price(r, req.items(), req.redemptionId(), clientId);
+        Priced p = price(r, req.items(), req.redemptionId(), req.promotionCode(), clientId);
         Availability a = availability(r);
-        return new QuoteResponse(p.subtotal(), p.fee(), p.discount(), p.total(), a.ok(), a.message());
+        return new QuoteResponse(p.subtotal(), p.fee(), p.discount(), p.total(),
+                p.promotion() == null ? null : p.promotion().getCode(), a.ok(), a.message());
     }
 
     @Transactional
     public OrderDto create(Long clientId, OrderRequest req) {
+        if (req.paymentMethod() == PaymentMethod.CARD) {
+            throw ApiException.badRequest("Le paiement par carte n'est pas encore disponible");
+        }
         Restaurant r = restaurants.findById(req.restaurantId()).orElseThrow(() -> ApiException.notFound("Restaurant"));
         Availability a = availability(r);
         if (!a.ok()) throw ApiException.conflict(a.message());
@@ -140,7 +148,7 @@ public class OrderService {
             throw ApiException.badRequest("Une adresse de livraison est requise");
         }
 
-        Priced p = price(r, req.items(), req.redemptionId(), clientId);
+        Priced p = price(r, req.items(), req.redemptionId(), req.promotionCode(), clientId);
         CustomerOrder o = new CustomerOrder();
         o.setClient(client);
         o.setRestaurant(r);
@@ -151,6 +159,7 @@ public class OrderService {
         o.setSubtotal(p.subtotal());
         o.setDeliveryFee(p.fee());
         o.setDiscount(p.discount());
+        o.setPromotionCode(p.promotion() == null ? null : p.promotion().getCode());
         o.setTotal(p.total());
         o.setNote(req.note());
         LocalDateTime now = opening.now();
@@ -171,7 +180,6 @@ public class OrderService {
         pay.setMethod(req.paymentMethod());
         pay.setAmount(o.getTotal());
         if (req.paymentMethod() == PaymentMethod.CARD) {
-            // Point d'intégration de la passerelle de paiement : ici le paiement est considéré comme réussi.
             pay.setStatus(PaymentStatus.PAID);
             pay.setConfirmedAt(now);
         }
@@ -296,7 +304,8 @@ public class OrderService {
                 : "le " + t.format(DateTimeFormatter.ofPattern("dd/MM 'à' HH:mm"));
     }
 
-    private Priced price(Restaurant r, List<OrderItemRequest> reqs, Long redemptionId, Long clientId) {
+    private Priced price(Restaurant r, List<OrderItemRequest> reqs, Long redemptionId,
+                         String promotionCode, Long clientId) {
         List<OrderItem> items = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
         for (OrderItemRequest ir : reqs) {
@@ -341,16 +350,28 @@ public class OrderService {
             subtotal = subtotal.add(line);
         }
         BigDecimal fee = r.getDeliveryFee();
-        BigDecimal discount = BigDecimal.ZERO;
+        Promotion promotion = promotions.forOrder(r.getId(), promotionCode);
+        BigDecimal promotionDiscount = promotion == null
+                ? BigDecimal.ZERO : promotionDiscount(promotion, subtotal);
+        BigDecimal discount = promotionDiscount;
         RewardRedemption redemption = null;
         if (redemptionId != null) {
             redemption = redemptions.findByIdAndUserId(redemptionId, clientId)
                     .orElseThrow(() -> ApiException.notFound("Récompense"));
             if (redemption.isUsed()) throw ApiException.conflict("Cette récompense a déjà été utilisée");
             Reward rw = redemption.getReward();
-            discount = rw.getType() == RewardType.FREE_DELIVERY ? fee : rw.getValue().min(subtotal);
+            BigDecimal remainingSubtotal = subtotal.subtract(promotionDiscount).max(BigDecimal.ZERO);
+            BigDecimal rewardDiscount = rw.getType() == RewardType.FREE_DELIVERY
+                    ? fee : rw.getValue().min(remainingSubtotal);
+            discount = discount.add(rewardDiscount);
         }
-        return new Priced(items, subtotal, fee, discount, redemption);
+        return new Priced(items, subtotal, fee, discount, redemption, promotion);
+    }
+
+    private BigDecimal promotionDiscount(Promotion promotion, BigDecimal subtotal) {
+        if (promotion.getType() == PromotionType.FIXED) return promotion.getValue().min(subtotal);
+        return subtotal.multiply(promotion.getValue())
+                .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
     }
 
     public OrderDto dto(CustomerOrder o) {
@@ -362,7 +383,7 @@ public class OrderService {
         return new OrderDto(o.getId(), o.getClient().getId(), o.getClient().getFullName(), o.getRestaurant().getId(),
                 o.getRestaurant().getName(), o.getStatus(), o.getPaymentMethod(), pay == null ? null : pay.getStatus(),
                 o.getDeliveryAddress(), o.getSubtotal(), o.getDeliveryFee(), o.getDiscount(), o.getTip(), o.getTotal(),
-                o.getNote(), items, d == null ? null : d.getDriver().getId(), d == null ? null : d.getDriver().getFullName(),
+                o.getNote(), o.getPromotionCode(), items, d == null ? null : d.getDriver().getId(), d == null ? null : d.getDriver().getFullName(),
                 o.getCreatedAt(), o.getUpdatedAt());
     }
 }

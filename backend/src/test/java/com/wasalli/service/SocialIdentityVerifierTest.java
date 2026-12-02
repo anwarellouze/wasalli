@@ -38,7 +38,7 @@ class SocialIdentityVerifierTest {
                 new WasalliProperties.Admin("admin@example.com", ""),
                 new WasalliProperties.Loyalty(1),
                 false,
-                new WasalliProperties.Cors(List.of()),
+                new WasalliProperties.Cors(List.of(), List.of()),
                 new WasalliProperties.SocialAuth("wasalli-web-client", "", ""));
         var verifier = new SocialIdentityVerifier(builder.build(), properties);
 
@@ -70,7 +70,7 @@ class SocialIdentityVerifierTest {
                 new WasalliProperties.Admin("admin@example.com", ""),
                 new WasalliProperties.Loyalty(1),
                 false,
-                new WasalliProperties.Cors(List.of()),
+                new WasalliProperties.Cors(List.of(), List.of()),
                 new WasalliProperties.SocialAuth("wasalli-web-client", "", ""));
         var verifier = new SocialIdentityVerifier(builder.build(), properties);
 

@@ -35,6 +35,28 @@ public class AuthController {
         return auth.socialLogin(socialIdentityVerifier.verify(r.provider(), r.credential()), r.role());
     }
 
+    @PostMapping("/auth/forgot-password")
+    public ForgotPasswordResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest r) {
+        return auth.requestPasswordReset(r.email());
+    }
+
+    @PostMapping("/auth/verify-reset-code")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void verifyResetCode(@Valid @RequestBody VerifyResetCodeRequest r) {
+        auth.verifyResetCode(r);
+    }
+
+    @PostMapping("/auth/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest r) {
+        auth.resetPassword(r);
+    }
+
     @GetMapping("/me")
     public UserDto me(@AuthenticationPrincipal Long userId) { return admin.me(userId); }
+
+    @PutMapping("/me")
+    public UserDto updateMe(@AuthenticationPrincipal Long userId, @Valid @RequestBody ProfileUpdateRequest r) {
+        return admin.updateMe(userId, r);
+    }
 }

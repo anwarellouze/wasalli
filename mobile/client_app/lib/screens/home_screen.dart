@@ -9,6 +9,7 @@ import '../widgets/restaurant_card.dart';
 import 'cart_screen.dart';
 import 'order_detail_screen.dart';
 import 'restaurant_screen.dart';
+import 'search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,9 +19,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _search = TextEditingController();
   final _ctrl = AsyncController();
-  Timer? _debounce;
   Timer? _unreadTimer;
   late final Future<CatalogDto> _catalog;
   String? _type;
@@ -40,9 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _unreadTimer?.cancel();
-    _search.dispose();
     super.dispose();
   }
 
@@ -54,11 +51,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _reload() => _ctrl.reload(showLoading: true);
-
-  void _onQuery(String _) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 400), _reload);
-  }
 
   Future<void> _toggleNear() async {
     if (_near != null) {
@@ -80,6 +72,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final api = context.read<WasalliApi>();
     final cartCount = context.watch<CartModel>().count;
+    final fullName = context.watch<Session>().fullName?.trim();
+    final firstName = fullName == null || fullName.isEmpty
+        ? null
+        : fullName.split(RegExp(r'\s+')).first;
     return Scaffold(
       appBar: AppBar(
         title: const WasalliLogo(),
@@ -98,39 +94,52 @@ class _HomeScreenState extends State<HomeScreen> {
               _refreshUnread();
             },
           ),
-          IconButton(
-            tooltip: 'Panier',
-            icon: Badge.count(
-                count: cartCount,
-                isLabelVisible: cartCount > 0,
-                child: const Icon(Icons.shopping_cart_outlined)),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute<void>(builder: (_) => const CartScreen())),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FigmaCartButton(
+              count: cartCount,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const CartScreen()),
+              ),
+            ),
           ),
         ],
       ),
       body: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: TextField(
-            controller: _search,
-            onChanged: _onQuery,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'Restaurant, plat, cuisine…',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: 'Effacer',
-                      onPressed: () {
-                        _search.clear();
-                        setState(() {});
-                        _reload();
-                      },
-                    ),
-            ),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                firstName == null ? 'Bonjour 👋' : 'Bonjour, $firstName 👋',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Qu’est-ce qui vous ferait plaisir aujourd’hui ?',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                readOnly: true,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
+                ),
+                decoration: const InputDecoration(
+                  hintText: 'Un plat, un restaurant, une cuisine…',
+                  prefixIcon: Icon(Icons.search_rounded),
+                  suffixIcon: Icon(Icons.tune_rounded),
+                ),
+              ),
+            ],
           ),
         ),
         SingleChildScrollView(
@@ -202,7 +211,6 @@ class _HomeScreenState extends State<HomeScreen> {
             pollEvery: const Duration(seconds: 30),
             refreshable: true,
             load: () => api.restaurants(
-              q: _search.text.trim(),
               type: _type,
               availability: _availability,
               lat: _near?.lat,
@@ -367,10 +375,10 @@ class _ActiveOrderBannerState extends State<_ActiveOrderBanner>
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Brand.blue.withValues(alpha: 0.1),
+                  color: Brand.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.delivery_dining_rounded, color: Brand.blue),
+                child: const Icon(Icons.delivery_dining_rounded, color: Brand.primary),
               ),
               const SizedBox(width: 12),
               Expanded(

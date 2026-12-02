@@ -22,6 +22,7 @@ export type ReportReason =
   | 'DAMAGED_ORDER' | 'RULES_VIOLATION' | 'COMMUNICATION_ISSUE' | 'OTHER';
 export type ReportStatus = 'OPEN' | 'REVIEWED' | 'DISMISSED';
 export type RewardType = 'FREE_DELIVERY' | 'DISCOUNT' | 'VOUCHER';
+export type PromotionType = 'PERCENTAGE' | 'FIXED';
 export type DayName = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
 export interface AuthResponse { token: string; role: Role; userId: number; fullName: string; }
@@ -41,7 +42,10 @@ export interface RestaurantFields {
 }
 export interface AdminRestaurantCreate {
   ownerEmail: string; ownerPassword: string; ownerName: string; restaurant: RestaurantFields;
+  initialCategories?: string[];
+  initialProducts?: InitialProductRequest[];
 }
+export interface InitialProductRequest { name: string; description?: string | null; price: number; categoryName?: string | null; }
 export interface RestaurantSummary {
   id: number; name: string; description: string | null; imageUrl: string | null;
   types: string[]; cuisines: string[]; specialties: string[]; rating: number | null; ratingCount: number;
@@ -84,7 +88,7 @@ export interface OrderDto {
   id: number; clientId: number; clientName: string; restaurantId: number; restaurantName: string;
   status: OrderStatus; paymentMethod: PaymentMethod; paymentStatus: PaymentStatus | null;
   deliveryAddress: string; subtotal: number; deliveryFee: number; discount: number; tip: number; total: number;
-  note: string | null; items: OrderItemDto[]; driverId: number | null; driverName: string | null;
+  note: string | null; promotionCode: string | null; items: OrderItemDto[]; driverId: number | null; driverName: string | null;
   createdAt: string; updatedAt: string;
 }
 export interface TrackingDto {
@@ -119,6 +123,13 @@ export interface ReportDto {
 }
 export interface RewardDto { id: number; name: string; pointsCost: number; type: RewardType; value: number; active: boolean; }
 export interface RewardRequest { name: string; pointsCost: number; type: RewardType; value: number; active?: boolean; }
+export interface PromotionDto {
+  id: number; code: string; description: string | null; type: PromotionType; value: number;
+  expiresAt: string; active: boolean; createdAt: string;
+}
+export interface PromotionRequest {
+  code: string; description?: string | null; type: PromotionType; value: number; expiresAt: string;
+}
 export interface SubscriptionDto {
   id: number; restaurantId: number; restaurantName: string; plan: string; price: number;
   startDate: string; endDate: string; status: SubscriptionStatus;

@@ -47,7 +47,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               final n = list[i];
               return ListTile(
                 tileColor: Colors.white,
-                leading: Icon(n.read ? Icons.notifications_none_rounded : Icons.notifications_active_rounded, color: n.read ? null : Brand.blue),
+                leading: Icon(n.read ? Icons.notifications_none_rounded : Icons.notifications_active_rounded, color: n.read ? null : Brand.primary),
                 title: Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.w500 : FontWeight.w800)),
                 subtitle: Text('${n.message}\n${formatDateTime(n.createdAt)}'),
                 isThreeLine: true,

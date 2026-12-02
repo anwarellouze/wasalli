@@ -18,6 +18,9 @@ public class Address {
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "user_id") private User user;
     private String label;
     @Column(nullable = false) private String line;
+    private String street;
+    private String postalCode;
+    private String apartment;
     private String city;
     private Double latitude;
     private Double longitude;

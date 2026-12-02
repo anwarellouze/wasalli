@@ -13,6 +13,10 @@ import com.wasalli.domain.Enums.OrderStatus;
 import com.wasalli.domain.Enums.ReportStatus;
 import com.wasalli.domain.Review;
 import com.wasalli.dto.Dtos.BlockedDriverDto;
+import com.wasalli.dto.Dtos.ClientReviewItemDto;
+import com.wasalli.dto.Dtos.DriverReviewItemDto;
+import com.wasalli.dto.Dtos.DriverReviewsSummaryDto;
+import com.wasalli.dto.Dtos.PublicReviewDto;
 import com.wasalli.dto.Dtos.ReportDto;
 import com.wasalli.dto.Dtos.ReportRequest;
 import com.wasalli.dto.Dtos.ReviewDto;
@@ -101,6 +105,34 @@ public class FeedbackService {
     public List<BlockedDriverDto> blockedBy(Long clientId) {
         return blocked.findByClientId(clientId).stream()
                 .map(b -> new BlockedDriverDto(b.getDriver().getId(), b.getDriver().getFullName(), b.getCreatedAt())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PublicReviewDto> restaurantReviews(Long restaurantId) {
+        return reviews.findByRestaurantIdOrderByCreatedAtDesc(restaurantId).stream()
+                .map(r -> new PublicReviewDto(r.getId(), r.getClient().getFullName(), r.getRestaurantRating(),
+                        r.getComment(), r.getCreatedAt()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ClientReviewItemDto> clientReviews(Long clientId) {
+        return reviews.findByClientIdOrderByCreatedAtDesc(clientId).stream()
+                .map(r -> new ClientReviewItemDto(r.getId(), r.getOrder().getId(), r.getRestaurant().getId(),
+                        r.getRestaurant().getName(), r.getRestaurantRating(), r.getDriverRating(),
+                        r.getComment(), r.getCreatedAt()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DriverReviewsSummaryDto driverReviews(Long driverId) {
+        List<DriverReviewItemDto> items = reviews.findByDriverIdOrderByCreatedAtDesc(driverId).stream()
+                .filter(r -> r.getDriverRating() != null)
+                .map(r -> new DriverReviewItemDto(r.getId(), r.getOrder().getId(), r.getClient().getFullName(),
+                        r.getRestaurant().getName(), r.getDriverRating(), r.getComment(), r.getCreatedAt()))
+                .toList();
+        Double avg = reviews.averageDriverRating(driverId);
+        return new DriverReviewsSummaryDto(avg == null ? null : Math.round(avg * 10) / 10.0, items.size(), items);
     }
 
     // ---- administration

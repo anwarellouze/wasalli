@@ -33,7 +33,7 @@ class EarningsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                gradient: const LinearGradient(colors: [Brand.blue, Brand.navy], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                gradient: const LinearGradient(colors: [Brand.primary, Brand.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Total gagné', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
@@ -66,7 +66,7 @@ class EarningsScreen extends StatelessWidget {
                       const SizedBox(height: 6),
                       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                         Text(formatDateTime(d.deliveredAt ?? d.assignedAt), style: TextStyle(color: muted, fontSize: 12)),
-                        Text(formatMoney(d.deliveryFee), style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.blue)),
+                        Text(formatMoney(d.deliveryFee), style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.primary)),
                       ]),
                     ]),
                   ),

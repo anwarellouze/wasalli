@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.wasalli.domain.Enums.Role;
+import com.wasalli.domain.Enums.AccountStatus;
 import com.wasalli.domain.Notification;
 import com.wasalli.domain.User;
 import com.wasalli.dto.Dtos.NotificationDto;
@@ -36,6 +37,12 @@ public class NotificationService {
     @Transactional
     public void notifyAdmins(String title, String message) {
         users.findByRole(Role.ADMIN).forEach(a -> notify(a, title, message));
+    }
+
+    @Transactional
+    public void notifyActiveClients(String title, String message) {
+        users.findByRoleAndAccountStatus(Role.CLIENT, AccountStatus.ACTIVE)
+                .forEach(client -> notify(client, title, message));
     }
 
     @Transactional(readOnly = true)

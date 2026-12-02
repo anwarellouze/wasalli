@@ -2,12 +2,14 @@
 // Les montants sont lus en double (affichage seulement : le serveur recalcule toujours les prix).
 // Les dates restent des chaînes ISO (fuseau Africa/Tunis, sans zone).
 
-double _d(dynamic v, [double def = 0]) => v == null ? def : (v as num).toDouble();
+double _d(dynamic v, [double def = 0]) =>
+    v == null ? def : (v as num).toDouble();
 double? _dn(dynamic v) => v == null ? null : (v as num).toDouble();
 int _i(dynamic v, [int def = 0]) => v == null ? def : (v as num).toInt();
 int? _in(dynamic v) => v == null ? null : (v as num).toInt();
-List<T> _list<T>(dynamic v, T Function(Map<String, dynamic>) f) =>
-    v == null ? <T>[] : (v as List).map((e) => f(e as Map<String, dynamic>)).toList();
+List<T> _list<T>(dynamic v, T Function(Map<String, dynamic>) f) => v == null
+    ? <T>[]
+    : (v as List).map((e) => f(e as Map<String, dynamic>)).toList();
 T _enum<T extends Enum>(List<T> values, dynamic v, T def) {
   for (final e in values) {
     if (e.name == v) return e;
@@ -23,23 +25,46 @@ enum AccountStatus { ACTIVE, SUSPENDED, DISABLED }
 
 enum OpeningStatus { OPEN, CLOSED, TEMPORARILY_CLOSED }
 
-enum OrderStatus { PENDING, ACCEPTED, PREPARING, READY, ASSIGNED, PICKED_UP, ON_DELIVERY, DELIVERED, CANCELLED, REJECTED }
+enum OrderStatus {
+  PENDING,
+  ACCEPTED,
+  PREPARING,
+  READY,
+  ASSIGNED,
+  PICKED_UP,
+  ON_DELIVERY,
+  DELIVERED,
+  CANCELLED,
+  REJECTED
+}
 
 extension OrderStatusX on OrderStatus {
   /// Livraison en cours côté livreur / suivi GPS côté client.
   bool get isDeliveryActive =>
-      this == OrderStatus.ASSIGNED || this == OrderStatus.PICKED_UP || this == OrderStatus.ON_DELIVERY;
+      this == OrderStatus.ASSIGNED ||
+      this == OrderStatus.PICKED_UP ||
+      this == OrderStatus.ON_DELIVERY;
 
   /// Commande terminée (plus aucune évolution possible).
   bool get isFinal =>
-      this == OrderStatus.DELIVERED || this == OrderStatus.CANCELLED || this == OrderStatus.REJECTED;
+      this == OrderStatus.DELIVERED ||
+      this == OrderStatus.CANCELLED ||
+      this == OrderStatus.REJECTED;
 }
 
 enum PaymentMethod { CARD, CASH_ON_DELIVERY }
 
 enum PaymentStatus { PENDING, PAID, FAILED, REFUNDED }
 
-enum DelayReason { TRAFFIC, ACCIDENT, ROAD_BLOCKED, VEHICLE_ISSUE, RESTAURANT_WAIT, ADDRESS_ISSUE, OTHER }
+enum DelayReason {
+  TRAFFIC,
+  ACCIDENT,
+  ROAD_BLOCKED,
+  VEHICLE_ISSUE,
+  RESTAURANT_WAIT,
+  ADDRESS_ISSUE,
+  OTHER
+}
 
 enum ReportReason {
   INAPPROPRIATE_BEHAVIOR,
@@ -57,7 +82,11 @@ enum RewardType { FREE_DELIVERY, DISCOUNT, VOUCHER }
 // ------------------------------------------------------------------ Authentification
 
 class AuthResponse {
-  AuthResponse({required this.token, required this.role, required this.userId, required this.fullName});
+  AuthResponse(
+      {required this.token,
+      required this.role,
+      required this.userId,
+      required this.fullName});
   final String token;
   final Role role;
   final int userId;
@@ -76,6 +105,7 @@ class UserDto {
     required this.email,
     required this.fullName,
     this.phone,
+    this.bio,
     required this.role,
     required this.accountStatus,
     this.vehicle,
@@ -85,6 +115,7 @@ class UserDto {
   final String email;
   final String fullName;
   final String? phone;
+  final String? bio;
   final Role role;
   final AccountStatus accountStatus;
   final String? vehicle;
@@ -94,10 +125,23 @@ class UserDto {
         email: (j['email'] ?? '') as String,
         fullName: (j['fullName'] ?? '') as String,
         phone: j['phone'] as String?,
+        bio: j['bio'] as String?,
         role: _enum(Role.values, j['role'], Role.CLIENT),
-        accountStatus: _enum(AccountStatus.values, j['accountStatus'], AccountStatus.ACTIVE),
+        accountStatus: _enum(
+            AccountStatus.values, j['accountStatus'], AccountStatus.ACTIVE),
         vehicle: j['vehicle'] as String?,
         createdAt: j['createdAt'] as String?,
+      );
+}
+
+class ForgotPasswordResponse {
+  ForgotPasswordResponse({required this.message, this.devCode});
+  final String message;
+  final String? devCode;
+  factory ForgotPasswordResponse.fromJson(Map<String, dynamic> j) =>
+      ForgotPasswordResponse(
+        message: (j['message'] ?? '') as String,
+        devCode: j['devCode'] as String?,
       );
 }
 
@@ -145,7 +189,8 @@ class RestaurantSummary {
   final double? latitude;
   final double? longitude;
 
-  factory RestaurantSummary.fromJson(Map<String, dynamic> j) => RestaurantSummary(
+  factory RestaurantSummary.fromJson(Map<String, dynamic> j) =>
+      RestaurantSummary(
         id: _i(j['id']),
         name: (j['name'] ?? '') as String,
         description: j['description'] as String?,
@@ -157,7 +202,8 @@ class RestaurantSummary {
         ratingCount: _i(j['ratingCount']),
         deliveryFee: _d(j['deliveryFee']),
         prepMinutes: _i(j['prepMinutes']),
-        openingStatus: _enum(OpeningStatus.values, j['openingStatus'], OpeningStatus.CLOSED),
+        openingStatus: _enum(
+            OpeningStatus.values, j['openingStatus'], OpeningStatus.CLOSED),
         reopensAt: j['reopensAt'] as String?,
         canOrder: (j['canOrder'] ?? false) as bool,
         distanceKm: _dn(j['distanceKm']),
@@ -173,16 +219,20 @@ class OpeningHour {
   final String day;
   final String open;
   final String close;
-  factory OpeningHour.fromJson(Map<String, dynamic> j) =>
-      OpeningHour(day: j['day'] as String, open: j['open'] as String, close: j['close'] as String);
+  factory OpeningHour.fromJson(Map<String, dynamic> j) => OpeningHour(
+      day: j['day'] as String,
+      open: j['open'] as String,
+      close: j['close'] as String);
 }
 
 class RestaurantDetails {
   RestaurantDetails({required this.restaurant, this.hours = const []});
   final RestaurantSummary restaurant;
   final List<OpeningHour> hours;
-  factory RestaurantDetails.fromJson(Map<String, dynamic> j) => RestaurantDetails(
-        restaurant: RestaurantSummary.fromJson(j['restaurant'] as Map<String, dynamic>),
+  factory RestaurantDetails.fromJson(Map<String, dynamic> j) =>
+      RestaurantDetails(
+        restaurant:
+            RestaurantSummary.fromJson(j['restaurant'] as Map<String, dynamic>),
         hours: _list(j['hours'], OpeningHour.fromJson),
       );
 }
@@ -192,7 +242,8 @@ class CatalogDto {
   final Map<String, List<String>> restaurantTypes;
   final List<String> cuisines;
   factory CatalogDto.fromJson(Map<String, dynamic> j) => CatalogDto(
-        restaurantTypes: ((j['restaurantTypes'] ?? <String, dynamic>{}) as Map<String, dynamic>)
+        restaurantTypes: ((j['restaurantTypes'] ?? <String, dynamic>{})
+                as Map<String, dynamic>)
             .map((k, v) => MapEntry(k, (v as List).cast<String>())),
         cuisines: ((j['cuisines'] ?? <dynamic>[]) as List).cast<String>(),
       );
@@ -201,13 +252,20 @@ class CatalogDto {
 // ------------------------------------------------------------------ Menu
 
 class CategoryDto {
-  CategoryDto({required this.id, required this.name, this.parentId, this.sortOrder = 0});
+  CategoryDto(
+      {required this.id,
+      required this.name,
+      this.parentId,
+      this.sortOrder = 0});
   final int id;
   final String name;
   final int? parentId;
   final int sortOrder;
-  factory CategoryDto.fromJson(Map<String, dynamic> j) =>
-      CategoryDto(id: _i(j['id']), name: j['name'] as String, parentId: _in(j['parentId']), sortOrder: _i(j['sortOrder']));
+  factory CategoryDto.fromJson(Map<String, dynamic> j) => CategoryDto(
+      id: _i(j['id']),
+      name: j['name'] as String,
+      parentId: _in(j['parentId']),
+      sortOrder: _i(j['sortOrder']));
 }
 
 class OptionValueDto {
@@ -215,12 +273,19 @@ class OptionValueDto {
   final int id;
   final String name;
   final double extraPrice;
-  factory OptionValueDto.fromJson(Map<String, dynamic> j) =>
-      OptionValueDto(id: _i(j['id']), name: j['name'] as String, extraPrice: _d(j['extraPrice']));
+  factory OptionValueDto.fromJson(Map<String, dynamic> j) => OptionValueDto(
+      id: _i(j['id']),
+      name: j['name'] as String,
+      extraPrice: _d(j['extraPrice']));
 }
 
 class OptionGroupDto {
-  OptionGroupDto({required this.id, required this.name, this.multiple = false, this.required = false, this.values = const []});
+  OptionGroupDto(
+      {required this.id,
+      required this.name,
+      this.multiple = false,
+      this.required = false,
+      this.values = const []});
   final int id;
   final String name;
   final bool multiple;
@@ -270,35 +335,73 @@ class MenuDto {
   MenuDto({this.categories = const [], this.products = const []});
   final List<CategoryDto> categories;
   final List<ProductDto> products;
-  factory MenuDto.fromJson(Map<String, dynamic> j) =>
-      MenuDto(categories: _list(j['categories'], CategoryDto.fromJson), products: _list(j['products'], ProductDto.fromJson));
+  factory MenuDto.fromJson(Map<String, dynamic> j) => MenuDto(
+      categories: _list(j['categories'], CategoryDto.fromJson),
+      products: _list(j['products'], ProductDto.fromJson));
 }
 
 // ------------------------------------------------------------------ Adresses
 
 class AddressDto {
-  AddressDto({required this.id, this.label, required this.line, this.city, this.latitude, this.longitude});
+  AddressDto({
+    required this.id,
+    this.label,
+    required this.line,
+    this.street,
+    this.postalCode,
+    this.apartment,
+    this.city,
+    this.latitude,
+    this.longitude,
+  });
   final int id;
   final String? label;
   final String line;
+  final String? street;
+  final String? postalCode;
+  final String? apartment;
   final String? city;
   final double? latitude;
   final double? longitude;
-  String get display => [line, city].where((e) => e != null && e.isNotEmpty).join(', ');
+  String get display => [
+        line,
+        if (street != null && street!.isNotEmpty) street,
+        if (apartment != null && apartment!.isNotEmpty) 'Appt $apartment',
+        if (postalCode != null && postalCode!.isNotEmpty) postalCode,
+        city,
+      ].where((e) => e != null && e.isNotEmpty).join(', ');
   factory AddressDto.fromJson(Map<String, dynamic> j) => AddressDto(
         id: _i(j['id']),
         label: j['label'] as String?,
         line: (j['line'] ?? '') as String,
+        street: j['street'] as String?,
+        postalCode: j['postalCode'] as String?,
+        apartment: j['apartment'] as String?,
         city: j['city'] as String?,
         latitude: _dn(j['latitude']),
         longitude: _dn(j['longitude']),
       );
 }
 
+class ReverseGeocodeDto {
+  ReverseGeocodeDto({required this.address, this.city});
+  final String address;
+  final String? city;
+
+  factory ReverseGeocodeDto.fromJson(Map<String, dynamic> j) =>
+      ReverseGeocodeDto(
+        address: (j['address'] ?? '') as String,
+        city: j['city'] as String?,
+      );
+}
+
 // ------------------------------------------------------------------ Commandes
 
 class OrderItemRequest {
-  OrderItemRequest({required this.productId, required this.quantity, this.optionValueIds = const []});
+  OrderItemRequest(
+      {required this.productId,
+      required this.quantity,
+      this.optionValueIds = const []});
   final int productId;
   final int quantity;
   final List<int> optionValueIds;
@@ -310,7 +413,13 @@ class OrderItemRequest {
 }
 
 class OrderItemDto {
-  OrderItemDto({this.productId, required this.name, required this.quantity, this.unitPrice = 0, this.options, this.lineTotal = 0});
+  OrderItemDto(
+      {this.productId,
+      required this.name,
+      required this.quantity,
+      this.unitPrice = 0,
+      this.options,
+      this.lineTotal = 0});
   final int? productId;
   final String name;
   final int quantity;
@@ -343,6 +452,7 @@ class OrderDto {
     this.tip,
     this.total = 0,
     this.note,
+    this.promotionCode,
     this.items = const [],
     this.driverId,
     this.driverName,
@@ -362,6 +472,7 @@ class OrderDto {
   final double? tip;
   final double total;
   final String? note;
+  final String? promotionCode;
   final List<OrderItemDto> items;
   final int? driverId;
   final String? driverName;
@@ -372,8 +483,12 @@ class OrderDto {
         restaurantId: _in(j['restaurantId']),
         restaurantName: j['restaurantName'] as String?,
         status: _enum(OrderStatus.values, j['status'], OrderStatus.PENDING),
-        paymentMethod: _enum(PaymentMethod.values, j['paymentMethod'], PaymentMethod.CASH_ON_DELIVERY),
-        paymentStatus: j['paymentStatus'] == null ? null : _enum(PaymentStatus.values, j['paymentStatus'], PaymentStatus.PENDING),
+        paymentMethod: _enum(PaymentMethod.values, j['paymentMethod'],
+            PaymentMethod.CASH_ON_DELIVERY),
+        paymentStatus: j['paymentStatus'] == null
+            ? null
+            : _enum(PaymentStatus.values, j['paymentStatus'],
+                PaymentStatus.PENDING),
         deliveryAddress: j['deliveryAddress'] as String?,
         subtotal: _d(j['subtotal']),
         deliveryFee: _d(j['deliveryFee']),
@@ -381,6 +496,7 @@ class OrderDto {
         tip: _dn(j['tip']),
         total: _d(j['total']),
         note: j['note'] as String?,
+        promotionCode: j['promotionCode'] as String?,
         items: _list(j['items'], OrderItemDto.fromJson),
         driverId: _in(j['driverId']),
         driverName: j['driverName'] as String?,
@@ -398,6 +514,7 @@ class TrackingDto {
     this.delayMinutes,
     this.delayReason,
     this.driverName,
+    this.driverPhone,
     this.lastUpdatedAt,
   });
   final OrderStatus status;
@@ -408,6 +525,7 @@ class TrackingDto {
   final int? delayMinutes;
   final DelayReason? delayReason;
   final String? driverName;
+  final String? driverPhone;
   final String? lastUpdatedAt;
   factory TrackingDto.fromJson(Map<String, dynamic> j) => TrackingDto(
         status: _enum(OrderStatus.values, j['status'], OrderStatus.PENDING),
@@ -416,18 +534,56 @@ class TrackingDto {
         distanceKm: _dn(j['distanceKm']),
         etaMinutes: _in(j['etaMinutes']),
         delayMinutes: _in(j['delayMinutes']),
-        delayReason: j['delayReason'] == null ? null : _enum(DelayReason.values, j['delayReason'], DelayReason.OTHER),
+        delayReason: j['delayReason'] == null
+            ? null
+            : _enum(DelayReason.values, j['delayReason'], DelayReason.OTHER),
         driverName: j['driverName'] as String?,
+        driverPhone: j['driverPhone'] as String?,
         lastUpdatedAt: j['lastUpdatedAt'] as String?,
       );
 }
 
+class OrderMessageDto {
+  OrderMessageDto({
+    required this.id,
+    required this.orderId,
+    required this.senderId,
+    required this.senderName,
+    required this.body,
+    required this.sentAt,
+  });
+  final int id;
+  final int orderId;
+  final int senderId;
+  final String senderName;
+  final String body;
+  final String sentAt;
+
+  factory OrderMessageDto.fromJson(Map<String, dynamic> j) => OrderMessageDto(
+        id: _i(j['id']),
+        orderId: _i(j['orderId']),
+        senderId: _i(j['senderId']),
+        senderName: (j['senderName'] ?? '') as String,
+        body: (j['body'] ?? '') as String,
+        sentAt: (j['sentAt'] ?? '') as String,
+      );
+}
+
 class QuoteResponse {
-  QuoteResponse({this.subtotal = 0, this.deliveryFee = 0, this.discount, this.total = 0, this.canOrder = false, this.message});
+  QuoteResponse({
+    this.subtotal = 0,
+    this.deliveryFee = 0,
+    this.discount,
+    this.total = 0,
+    this.promotionCode,
+    this.canOrder = false,
+    this.message,
+  });
   final double subtotal;
   final double deliveryFee;
   final double? discount;
   final double total;
+  final String? promotionCode;
   final bool canOrder;
   final String? message;
   factory QuoteResponse.fromJson(Map<String, dynamic> j) => QuoteResponse(
@@ -435,6 +591,7 @@ class QuoteResponse {
         deliveryFee: _d(j['deliveryFee']),
         discount: _dn(j['discount']),
         total: _d(j['total']),
+        promotionCode: j['promotionCode'] as String?,
         canOrder: (j['canOrder'] ?? false) as bool,
         message: j['message'] as String?,
       );
@@ -449,6 +606,8 @@ class DeliveryDto {
     this.restaurantName,
     this.restaurantAddress,
     this.deliveryAddress,
+    this.clientName,
+    this.clientPhone,
     this.status = OrderStatus.ASSIGNED,
     this.total = 0,
     this.paymentMethod = PaymentMethod.CASH_ON_DELIVERY,
@@ -461,6 +620,8 @@ class DeliveryDto {
   final String? restaurantName;
   final String? restaurantAddress;
   final String? deliveryAddress;
+  final String? clientName;
+  final String? clientPhone;
   final OrderStatus status;
   final double total;
   final PaymentMethod paymentMethod;
@@ -473,9 +634,12 @@ class DeliveryDto {
         restaurantName: j['restaurantName'] as String?,
         restaurantAddress: j['restaurantAddress'] as String?,
         deliveryAddress: j['deliveryAddress'] as String?,
+        clientName: j['clientName'] as String?,
+        clientPhone: j['clientPhone'] as String?,
         status: _enum(OrderStatus.values, j['status'], OrderStatus.ASSIGNED),
         total: _d(j['total']),
-        paymentMethod: _enum(PaymentMethod.values, j['paymentMethod'], PaymentMethod.CASH_ON_DELIVERY),
+        paymentMethod: _enum(PaymentMethod.values, j['paymentMethod'],
+            PaymentMethod.CASH_ON_DELIVERY),
         deliveryFee: _d(j['deliveryFee']),
         assignedAt: j['assignedAt'] as String?,
         deliveredAt: j['deliveredAt'] as String?,
@@ -501,29 +665,221 @@ class AvailableDeliveryDto {
   final double total;
   final PaymentMethod paymentMethod;
   final double? distanceToRestaurantKm;
-  factory AvailableDeliveryDto.fromJson(Map<String, dynamic> j) => AvailableDeliveryDto(
+  factory AvailableDeliveryDto.fromJson(Map<String, dynamic> j) =>
+      AvailableDeliveryDto(
         orderId: _i(j['orderId']),
         restaurantName: j['restaurantName'] as String?,
         restaurantAddress: j['restaurantAddress'] as String?,
         deliveryAddress: j['deliveryAddress'] as String?,
         deliveryFee: _d(j['deliveryFee']),
         total: _d(j['total']),
-        paymentMethod: _enum(PaymentMethod.values, j['paymentMethod'], PaymentMethod.CASH_ON_DELIVERY),
+        paymentMethod: _enum(PaymentMethod.values, j['paymentMethod'],
+            PaymentMethod.CASH_ON_DELIVERY),
         distanceToRestaurantKm: _dn(j['distanceToRestaurantKm']),
       );
 }
 
 class EarningsDto {
-  EarningsDto({this.deliveries = 0, this.deliveryFees = 0, this.tips = 0, this.total = 0});
+  EarningsDto({
+    this.deliveries = 0,
+    this.deliveryFees = 0,
+    this.tips = 0,
+    this.total = 0,
+    this.withdrawn = 0,
+    double? availableBalance,
+  }) : availableBalance =
+            availableBalance ?? (total - withdrawn).clamp(0, double.infinity);
   final int deliveries;
   final double deliveryFees;
   final double tips;
   final double total;
+  final double withdrawn;
+  final double availableBalance;
   factory EarningsDto.fromJson(Map<String, dynamic> j) => EarningsDto(
         deliveries: _i(j['deliveries']),
         deliveryFees: _d(j['deliveryFees']),
         tips: _d(j['tips']),
         total: _d(j['total']),
+        withdrawn: _d(j['withdrawn']),
+        availableBalance: _dn(j['availableBalance']),
+      );
+}
+
+class WithdrawalDto {
+  WithdrawalDto(
+      {required this.id,
+      required this.amount,
+      required this.destination,
+      this.createdAt});
+  final int id;
+  final double amount;
+  final String destination;
+  final String? createdAt;
+  factory WithdrawalDto.fromJson(Map<String, dynamic> j) => WithdrawalDto(
+        id: _i(j['id']),
+        amount: _d(j['amount']),
+        destination: (j['destination'] ?? '') as String,
+        createdAt: j['createdAt'] as String?,
+      );
+}
+
+class PublicDishDto {
+  PublicDishDto({
+    required this.id,
+    required this.restaurantId,
+    required this.restaurantName,
+    this.restaurantRating,
+    this.deliveryFee = 0,
+    this.prepMinutes = 20,
+    this.canOrder = true,
+    this.categoryId,
+    this.categoryName,
+    required this.name,
+    this.description,
+    required this.price,
+    this.imageUrl,
+    this.available = true,
+    this.options = const [],
+  });
+  final int id;
+  final int restaurantId;
+  final String restaurantName;
+  final double? restaurantRating;
+  final double deliveryFee;
+  final int prepMinutes;
+  final bool canOrder;
+  final int? categoryId;
+  final String? categoryName;
+  final String name;
+  final String? description;
+  final double price;
+  final String? imageUrl;
+  final bool available;
+  final List<OptionGroupDto> options;
+
+  ProductDto toProduct() => ProductDto(
+        id: id,
+        categoryId: categoryId,
+        name: name,
+        description: description,
+        price: price,
+        imageUrl: imageUrl,
+        available: available,
+        options: options,
+      );
+
+  factory PublicDishDto.fromJson(Map<String, dynamic> j) => PublicDishDto(
+        id: _i(j['id']),
+        restaurantId: _i(j['restaurantId']),
+        restaurantName: (j['restaurantName'] ?? '') as String,
+        restaurantRating: _dn(j['restaurantRating']),
+        deliveryFee: _d(j['deliveryFee']),
+        prepMinutes: _i(j['prepMinutes'], 20),
+        canOrder: (j['canOrder'] ?? true) as bool,
+        categoryId: _in(j['categoryId']),
+        categoryName: j['categoryName'] as String?,
+        name: (j['name'] ?? '') as String,
+        description: j['description'] as String?,
+        price: _d(j['price']),
+        imageUrl: j['imageUrl'] as String?,
+        available: (j['available'] ?? true) as bool,
+        options: _list(j['options'], OptionGroupDto.fromJson),
+      );
+}
+
+class PublicReviewDto {
+  PublicReviewDto(
+      {required this.id,
+      required this.clientName,
+      required this.restaurantRating,
+      this.comment,
+      this.createdAt});
+  final int id;
+  final String clientName;
+  final int restaurantRating;
+  final String? comment;
+  final String? createdAt;
+  factory PublicReviewDto.fromJson(Map<String, dynamic> j) => PublicReviewDto(
+        id: _i(j['id']),
+        clientName: (j['clientName'] ?? '') as String,
+        restaurantRating: _i(j['restaurantRating']),
+        comment: j['comment'] as String?,
+        createdAt: j['createdAt'] as String?,
+      );
+}
+
+class ClientReviewItemDto {
+  ClientReviewItemDto({
+    required this.id,
+    required this.orderId,
+    required this.restaurantId,
+    required this.restaurantName,
+    required this.restaurantRating,
+    this.driverRating,
+    this.comment,
+    this.createdAt,
+  });
+  final int id;
+  final int orderId;
+  final int restaurantId;
+  final String restaurantName;
+  final int restaurantRating;
+  final int? driverRating;
+  final String? comment;
+  final String? createdAt;
+  factory ClientReviewItemDto.fromJson(Map<String, dynamic> j) =>
+      ClientReviewItemDto(
+        id: _i(j['id']),
+        orderId: _i(j['orderId']),
+        restaurantId: _i(j['restaurantId']),
+        restaurantName: (j['restaurantName'] ?? '') as String,
+        restaurantRating: _i(j['restaurantRating']),
+        driverRating: _in(j['driverRating']),
+        comment: j['comment'] as String?,
+        createdAt: j['createdAt'] as String?,
+      );
+}
+
+class DriverReviewItemDto {
+  DriverReviewItemDto({
+    required this.id,
+    required this.orderId,
+    required this.clientName,
+    required this.restaurantName,
+    required this.rating,
+    this.comment,
+    this.createdAt,
+  });
+  final int id;
+  final int orderId;
+  final String clientName;
+  final String restaurantName;
+  final int rating;
+  final String? comment;
+  final String? createdAt;
+  factory DriverReviewItemDto.fromJson(Map<String, dynamic> j) =>
+      DriverReviewItemDto(
+        id: _i(j['id']),
+        orderId: _i(j['orderId']),
+        clientName: (j['clientName'] ?? '') as String,
+        restaurantName: (j['restaurantName'] ?? '') as String,
+        rating: _i(j['rating']),
+        comment: j['comment'] as String?,
+        createdAt: j['createdAt'] as String?,
+      );
+}
+
+class DriverReviewsSummaryDto {
+  DriverReviewsSummaryDto(
+      {this.averageRating, this.totalReviews = 0, this.reviews = const []});
+  final double? averageRating;
+  final int totalReviews;
+  final List<DriverReviewItemDto> reviews;
+  factory DriverReviewsSummaryDto.fromJson(Map<String, dynamic> j) =>
+      DriverReviewsSummaryDto(
+        averageRating: _dn(j['averageRating']),
+        totalReviews: _i(j['totalReviews']),
+        reviews: _list(j['reviews'], DriverReviewItemDto.fromJson),
       );
 }
 
@@ -534,20 +890,29 @@ class LoyaltyTxDto {
   final int points;
   final String? reason;
   final String? createdAt;
-  factory LoyaltyTxDto.fromJson(Map<String, dynamic> j) =>
-      LoyaltyTxDto(points: _i(j['points']), reason: j['reason'] as String?, createdAt: j['createdAt'] as String?);
+  factory LoyaltyTxDto.fromJson(Map<String, dynamic> j) => LoyaltyTxDto(
+      points: _i(j['points']),
+      reason: j['reason'] as String?,
+      createdAt: j['createdAt'] as String?);
 }
 
 class LoyaltyDto {
   LoyaltyDto({this.points = 0, this.history = const []});
   final int points;
   final List<LoyaltyTxDto> history;
-  factory LoyaltyDto.fromJson(Map<String, dynamic> j) =>
-      LoyaltyDto(points: _i(j['points']), history: _list(j['history'], LoyaltyTxDto.fromJson));
+  factory LoyaltyDto.fromJson(Map<String, dynamic> j) => LoyaltyDto(
+      points: _i(j['points']),
+      history: _list(j['history'], LoyaltyTxDto.fromJson));
 }
 
 class RewardDto {
-  RewardDto({required this.id, required this.name, required this.pointsCost, this.type = RewardType.VOUCHER, this.value, this.active = true});
+  RewardDto(
+      {required this.id,
+      required this.name,
+      required this.pointsCost,
+      this.type = RewardType.VOUCHER,
+      this.value,
+      this.active = true});
   final int id;
   final String name;
   final int pointsCost;
@@ -565,7 +930,11 @@ class RewardDto {
 }
 
 class RedemptionDto {
-  RedemptionDto({required this.id, required this.reward, this.used = false, this.createdAt});
+  RedemptionDto(
+      {required this.id,
+      required this.reward,
+      this.used = false,
+      this.createdAt});
   final int id;
   final RewardDto reward;
   final bool used;
@@ -583,14 +952,21 @@ class BlockedDriverDto {
   final int driverId;
   final String? driverName;
   final String? since;
-  factory BlockedDriverDto.fromJson(Map<String, dynamic> j) =>
-      BlockedDriverDto(driverId: _i(j['driverId']), driverName: j['driverName'] as String?, since: j['since'] as String?);
+  factory BlockedDriverDto.fromJson(Map<String, dynamic> j) => BlockedDriverDto(
+      driverId: _i(j['driverId']),
+      driverName: j['driverName'] as String?,
+      since: j['since'] as String?);
 }
 
 // ------------------------------------------------------------------ Notifications
 
 class NotificationDto {
-  NotificationDto({required this.id, required this.title, required this.message, this.read = false, this.createdAt});
+  NotificationDto(
+      {required this.id,
+      required this.title,
+      required this.message,
+      this.read = false,
+      this.createdAt});
   final int id;
   final String title;
   final String message;

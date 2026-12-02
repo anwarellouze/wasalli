@@ -12,3 +12,4 @@ export 'src/login_screen.dart';
 export 'src/social_auth.dart';
 export 'src/notifications_screen.dart';
 export 'src/map_view.dart';
+export 'src/order_chat_screen.dart';

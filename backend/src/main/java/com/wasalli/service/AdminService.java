@@ -27,6 +27,7 @@ import com.wasalli.dto.Dtos.DriverUpdateRequest;
 import com.wasalli.dto.Dtos.IncidentDto;
 import com.wasalli.dto.Dtos.OrderDto;
 import com.wasalli.dto.Dtos.PaymentDto;
+import com.wasalli.dto.Dtos.ProfileUpdateRequest;
 import com.wasalli.dto.Dtos.SubscriptionDto;
 import com.wasalli.dto.Dtos.SubscriptionRequest;
 import com.wasalli.dto.Dtos.UserDto;
@@ -87,6 +88,18 @@ public class AdminService {
     @Transactional(readOnly = true)
     public UserDto me(Long userId) {
         return dto(users.findById(userId).orElseThrow(() -> ApiException.notFound("Utilisateur")));
+    }
+
+    @Transactional
+    public UserDto updateMe(Long userId, ProfileUpdateRequest r) {
+        User u = users.findById(userId).orElseThrow(() -> ApiException.notFound("Utilisateur"));
+        u.setFullName(r.fullName().trim());
+        u.setPhone(r.phone() == null || r.phone().isBlank() ? null : r.phone().trim());
+        u.setBio(r.bio() == null || r.bio().isBlank() ? null : r.bio().trim());
+        if (u.getRole() == Role.DRIVER && r.vehicle() != null) {
+            u.setVehicle(r.vehicle().isBlank() ? null : r.vehicle().trim());
+        }
+        return dto(users.save(u));
     }
 
     @Transactional(readOnly = true)
@@ -197,7 +210,7 @@ public class AdminService {
     }
 
     static UserDto dto(User u) {
-        return new UserDto(u.getId(), u.getEmail(), u.getFullName(), u.getPhone(), u.getRole(), u.getAccountStatus(),
+        return new UserDto(u.getId(), u.getEmail(), u.getFullName(), u.getPhone(), u.getBio(), u.getRole(), u.getAccountStatus(),
                 u.getVehicle(), u.getCreatedAt());
     }
 

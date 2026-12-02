@@ -13,6 +13,8 @@ Les applications sont analysées avec Flutter/Dart. Le backend doit être démar
 ## Prérequis
 Flutter ≥ 3.27 (Dart ≥ 3.6), Android Studio + un émulateur ou un téléphone, backend démarré (`cd backend && mvn spring-boot:run`).
 
+Si l'API tourne avec Docker, démarrez la pile depuis la racine avec `docker compose --env-file backend/.env -f backend/docker-compose.yml up --build`. Sur l'émulateur Android, configurez l'URL de l'API sur `http://10.0.2.2:8080`; sur un téléphone, utilisez l'adresse IP locale de l'ordinateur.
+
 ## Installation (PowerShell)
 ```powershell
 cd mobile\client_app
@@ -65,11 +67,11 @@ Set-Location ..\driver_app
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080 --dart-define=GOOGLE_WEB_CLIENT_ID=VOTRE_CLIENT_ID_WEB --dart-define=FACEBOOK_APP_ID=VOTRE_APP_ID
 ```
 
-Avant de démarrer le backend, définissez dans son environnement `GOOGLE_OAUTH_CLIENT_ID` (le même ID Web), `FACEBOOK_APP_ID` et `FACEBOOK_APP_SECRET`. Sur une base MySQL Wasalli déjà créée, exécutez une fois `backend/docs/migration-social-identities.mysql.sql`. Pour iOS, renseignez dans les réglages de build Xcode `FACEBOOK_APP_ID`, `FACEBOOK_CLIENT_TOKEN`, `GOOGLE_IOS_CLIENT_ID` et `GOOGLE_REVERSED_CLIENT_ID` pour chaque application. Le backend crée automatiquement les nouveaux comptes clients ; la connexion livreur reste réservée aux comptes créés par Wasalli.
+Avant de démarrer le backend, définissez dans son environnement `GOOGLE_OAUTH_CLIENT_ID` (le même ID Web), `FACEBOOK_APP_ID` et `FACEBOOK_APP_SECRET`. Sur une base MySQL Wasalli déjà créée, exécutez une fois `backend/docs/migration-social-identities.mysql.sql`, `backend/docs/migration-order-messages.mysql.sql` et `backend/docs/migration-promotions.mysql.sql`. Pour iOS, renseignez dans les réglages de build Xcode `FACEBOOK_APP_ID`, `FACEBOOK_CLIENT_TOKEN`, `GOOGLE_IOS_CLIENT_ID` et `GOOGLE_REVERSED_CLIENT_ID` pour chaque application. Le backend crée automatiquement les nouveaux comptes clients ; la connexion livreur reste réservée aux comptes créés par Wasalli.
 
 ### Exécuter le client dans Chrome
 
-Depuis `mobile\client_app`, lancez `flutter run -d chrome --web-port=4202`. Le navigateur utilise `http://localhost:8080` par défaut, et le backend autorise l'origine de développement `http://localhost:4202` pour les requêtes CORS.
+Depuis `mobile\client_app`, lancez `flutter run -d chrome`. Flutter choisit automatiquement un port web libre. Le navigateur utilise `http://localhost:8080` par défaut; en développement, le backend autorise les origines locales `localhost` et `127.0.0.1` sur tous les ports.
 
 Pour Chrome ou Windows, `localhost` est sélectionné automatiquement. L'émulateur Android utilise `10.0.2.2`. Sur un téléphone Android réel, fournissez l'adresse locale du PC avec `--dart-define=API_BASE_URL=http://<IP_DU_PC>:8080`.
 
@@ -85,8 +87,8 @@ Pour Chrome ou Windows, `localhost` est sélectionné automatiquement. L'émulat
 | Livreur | `driver@wasalli.tn` / `Demo12345!` |
 
 ## Fonctionnalités
-**Client** : catalogue et restaurants, menu et options, panier avec devis, adresses, paiement (espèces), points de fidélité et récompenses, suivi de commande sur carte, annulation, avis, pourboire, signalement/blocage d'un livreur, notifications.
-**Livreur** : livraisons disponibles, acceptation, étapes de statut, envoi de position GPS en arrière-plan, incidents, navigation, encaissement espèces, gains, notifications.
+**Client** : catalogue et restaurants, menu et options, panier avec devis et codes promotionnels, adresses, paiement (espèces), points de fidélité et récompenses, suivi de commande sur carte, appel et messagerie avec le livreur pendant la livraison, annulation, avis, pourboire, signalement/blocage d'un livreur, notifications intégrées.
+**Livreur** : livraisons disponibles, acceptation, étapes de statut, envoi de position GPS en arrière-plan, incidents, navigation, appel et messagerie avec le client pendant la livraison, encaissement espèces, gains, notifications.
 
 ## Limites connues
-Textes en français écrits en dur ; pas de notifications push (actualisation périodique) ; pas de paiement par carte en ligne ; l’application livreur iOS n’est pas encore configurée.
+Textes en français écrits en dur ; pas de notifications push (le chat actualise les messages périodiquement) ; le paiement par carte en ligne reste indisponible jusqu'à l'intégration d'une passerelle sécurisée ; l’application livreur iOS n’est pas encore configurée.

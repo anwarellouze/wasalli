@@ -136,13 +136,45 @@ class _ActiveScreenState extends State<ActiveScreen> {
               ]),
               if (_trackingDenied) ...[
                 const SizedBox(height: 10),
-                const Banner2(
-                    "Le partage de position est désactivé : le client ne peut pas vous suivre. Autorisez la localisation dans les réglages du téléphone."),
+                Banner2(TrackingService.isSupported
+                    ? "Le partage de position est désactivé : le client ne peut pas vous suivre. Autorisez la localisation dans les réglages du téléphone."
+                    : "Le partage GPS continu nécessite l'application mobile livreur."),
               ],
               const SizedBox(height: 16),
               _DeliveryMap(delivery: d),
               const SizedBox(height: 16),
               _stepper(context, d.status),
+              const SizedBox(height: 12),
+              SectionCard(
+                title: 'Contacter le client',
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: d.clientPhone == null || d.clientPhone!.isEmpty
+                          ? null
+                          : () => callPhone(context, d.clientPhone),
+                      icon: const Icon(Icons.call_outlined),
+                      label: const Text('Appeler'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => OrderChatScreen(
+                            orderId: d.orderId,
+                            role: ChatRole.driver,
+                            otherPartyName: d.clientName ?? 'Client',
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.chat_bubble_outline_rounded),
+                      label: const Text('Envoyer un message'),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 12),
               SectionCard(
                 child: Column(children: [
@@ -227,7 +259,7 @@ class _ActiveScreenState extends State<ActiveScreen> {
                   height: 14,
                   decoration: BoxDecoration(
                       color:
-                          i <= current ? Brand.blue : const Color(0xFFD5DCEA),
+                          i <= current ? Brand.primary : const Color(0xFFD5DCEA),
                       shape: BoxShape.circle)),
               const SizedBox(width: 12),
               Text(_steps[i].$2,
@@ -256,7 +288,7 @@ class _AddressRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Row(children: [
-      Icon(icon, color: Brand.blue),
+      Icon(icon, color: Brand.primary),
       const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -273,7 +305,7 @@ class _AddressRow extends StatelessWidget {
         onPressed: address == null || address!.isEmpty
             ? null
             : () => openInMaps(context, address),
-        icon: const Icon(Icons.navigation_rounded, color: Brand.blue),
+        icon: const Icon(Icons.navigation_rounded, color: Brand.primary),
       ),
     ]);
   }
@@ -400,7 +432,7 @@ class _DeliveryMapState extends State<_DeliveryMap> {
         children: [
           Row(
             children: [
-              const Icon(Icons.radar_rounded, color: Brand.blue, size: 21),
+              const Icon(Icons.radar_rounded, color: Brand.primary, size: 21),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(

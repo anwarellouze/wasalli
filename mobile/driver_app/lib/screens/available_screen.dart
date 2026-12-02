@@ -111,14 +111,14 @@ class _AvailableScreenState extends State<AvailableScreen> {
                               style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 16,
-                                  color: Brand.blue)),
+                                  color: Brand.primary)),
                         ]),
                         const SizedBox(height: 10),
                         Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Icon(Icons.storefront_rounded,
-                                  size: 20, color: Brand.blue),
+                                  size: 20, color: Brand.primary),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Column(

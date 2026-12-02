@@ -13,9 +13,11 @@ import com.wasalli.domain.Enums.Role;
 import com.wasalli.domain.Enums.SocialProvider;
 import com.wasalli.domain.User;
 import com.wasalli.repo.LoyaltyAccountRepository;
+import com.wasalli.repo.PasswordResetCodeRepository;
 import com.wasalli.repo.SocialIdentityRepository;
 import com.wasalli.repo.UserRepository;
 import com.wasalli.security.JwtService;
+import com.wasalli.config.WasalliProperties;
 import com.wasalli.web.ApiException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,14 +32,16 @@ class AuthServiceSocialLoginTest {
     @Mock private UserRepository users;
     @Mock private SocialIdentityRepository socialIdentities;
     @Mock private LoyaltyAccountRepository loyalty;
+    @Mock private PasswordResetCodeRepository resetCodes;
     @Mock private PasswordEncoder encoder;
     @Mock private JwtService jwt;
+    @Mock private WasalliProperties props;
 
     private AuthService auth;
 
     @BeforeEach
     void setUp() {
-        auth = new AuthService(users, socialIdentities, loyalty, encoder, jwt);
+        auth = new AuthService(users, socialIdentities, loyalty, resetCodes, encoder, jwt, props);
     }
 
     @Test

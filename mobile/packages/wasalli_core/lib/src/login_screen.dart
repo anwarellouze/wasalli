@@ -169,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _loading ? null : () => _socialLogin(SocialProvider.GOOGLE),
-                      icon: Text('G', style: TextStyle(fontWeight: FontWeight.w800, color: Brand.danger)),
+                      icon: const Text('G', style: TextStyle(fontWeight: FontWeight.w800, color: Brand.danger)),
                       label: const Text('Google'),
                     ),
                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:wasalli_core/wasalli_core.dart';
 
 class AddressInput {
@@ -30,6 +31,7 @@ class _AddressDialogState extends State<_AddressDialog> {
   double? _lat;
   double? _lng;
   bool _locating = false;
+  bool _addressResolved = false;
 
   @override
   void dispose() {
@@ -47,7 +49,22 @@ class _AddressDialogState extends State<_AddressDialog> {
       setState(() {
         _lat = p.latitude;
         _lng = p.longitude;
+        _addressResolved = false;
       });
+      try {
+        final result = await context
+            .read<WasalliApi>()
+            .reverseGeocodePosition(p.latitude, p.longitude);
+        if (!mounted) return;
+        setState(() {
+          _line.text = result.address;
+          if (result.city?.isNotEmpty == true) _city.text = result.city!;
+          _addressResolved = true;
+        });
+        showSnack(context, 'Adresse trouvée automatiquement.');
+      } catch (error) {
+        if (mounted) showSnack(context, errorMessage(error), error: true);
+      }
     } catch (e) {
       if (mounted) showSnack(context, locationErrorMessage(e), error: true);
     } finally {
@@ -90,11 +107,22 @@ class _AddressDialogState extends State<_AddressDialog> {
                           ? Icons.check_circle_rounded
                           : Icons.my_location_rounded,
                       size: 18),
-              label: Text(_lat != null
-                  ? 'Position enregistrée'
-                  : 'Utiliser ma position'),
+              label: Text(_addressResolved
+                  ? 'Adresse localisée'
+                  : _lat != null
+                      ? 'Position enregistrée'
+                      : 'Utiliser ma position'),
               onPressed: _locating ? null : _locate,
             ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Votre position est envoyée à OpenStreetMap pour rechercher l’adresse.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: OpenStreetMapAttribution(),
           ),
         ]),
       ),

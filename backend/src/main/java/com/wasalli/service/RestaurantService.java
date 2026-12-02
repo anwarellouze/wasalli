@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.wasalli.domain.Closure;
+import com.wasalli.domain.Category;
 import com.wasalli.domain.CustomerOrder;
 import com.wasalli.domain.Enums.ClosureStatus;
 import com.wasalli.domain.Enums.OpeningStatus;
@@ -23,6 +25,7 @@ import com.wasalli.domain.Enums.OrderStatus;
 import com.wasalli.domain.Enums.RestaurantStatus;
 import com.wasalli.domain.Enums.Role;
 import com.wasalli.domain.OpeningHour;
+import com.wasalli.domain.Product;
 import com.wasalli.domain.Restaurant;
 import com.wasalli.domain.RestaurantSubscription;
 import com.wasalli.domain.User;
@@ -30,6 +33,7 @@ import com.wasalli.dto.Dtos.AdminRestaurantCreate;
 import com.wasalli.dto.Dtos.ClosedRestaurantRow;
 import com.wasalli.dto.Dtos.ClosureDto;
 import com.wasalli.dto.Dtos.ClosureRequest;
+import com.wasalli.dto.Dtos.InitialProductRequest;
 import com.wasalli.dto.Dtos.OpeningHourDto;
 import com.wasalli.dto.Dtos.RestaurantDetails;
 import com.wasalli.dto.Dtos.RestaurantFields;
@@ -38,6 +42,7 @@ import com.wasalli.dto.Dtos.RestaurantStatusValue;
 import com.wasalli.dto.Dtos.RestaurantSummary;
 import com.wasalli.dto.Dtos.SubscriptionDto;
 import com.wasalli.repo.ClosureRepository;
+import com.wasalli.repo.CategoryRepository;
 import com.wasalli.repo.OpeningHourRepository;
 import com.wasalli.repo.OrderRepository;
 import com.wasalli.repo.ProductRepository;
@@ -55,6 +60,7 @@ public class RestaurantService {
             OrderStatus.ASSIGNED, OrderStatus.PICKED_UP, OrderStatus.ON_DELIVERY);
 
     private final RestaurantRepository restaurants;
+    private final CategoryRepository categories;
     private final OpeningHourRepository hoursRepo;
     private final ClosureRepository closures;
     private final ProductRepository products;
@@ -66,11 +72,13 @@ public class RestaurantService {
     private final OpeningService opening;
     private final NotificationService notifications;
 
-    public RestaurantService(RestaurantRepository restaurants, OpeningHourRepository hoursRepo, ClosureRepository closures,
+    public RestaurantService(RestaurantRepository restaurants, CategoryRepository categories,
+                             OpeningHourRepository hoursRepo, ClosureRepository closures,
                              ProductRepository products, ReviewRepository reviews, OrderRepository orders,
                              SubscriptionRepository subscriptions, UserRepository users, AuthService auth,
                              OpeningService opening, NotificationService notifications) {
         this.restaurants = restaurants;
+        this.categories = categories;
         this.hoursRepo = hoursRepo;
         this.closures = closures;
         this.products = products;
@@ -246,6 +254,38 @@ public class RestaurantService {
         r.setOwner(owner);
         apply(r, req.restaurant());
         r = restaurants.save(r);
+        Map<String, Category> categoriesByName = new HashMap<>();
+        if (req.initialCategories() != null) {
+            for (String categoryName : req.initialCategories()) {
+                String name = categoryName.trim();
+                String key = name.toLowerCase(Locale.ROOT);
+                if (!categoriesByName.containsKey(key)) {
+                    Category category = new Category();
+                    category.setRestaurant(r);
+                    category.setName(name);
+                    categoriesByName.put(key, categories.save(category));
+                }
+            }
+        }
+        if (req.initialProducts() != null) {
+            for (InitialProductRequest initial : req.initialProducts()) {
+                Product product = new Product();
+                product.setRestaurant(r);
+                product.setName(initial.name().trim());
+                product.setDescription(initial.description() == null || initial.description().isBlank()
+                        ? null : initial.description().trim());
+                product.setPrice(initial.price());
+                product.setAvailable(true);
+                if (initial.categoryName() != null && !initial.categoryName().isBlank()) {
+                    Category category = categoriesByName.get(initial.categoryName().trim().toLowerCase(Locale.ROOT));
+                    if (category == null) {
+                        throw ApiException.badRequest("Catégorie inconnue pour le produit : " + initial.name());
+                    }
+                    product.setCategory(category);
+                }
+                products.save(product);
+            }
+        }
         return summary(r, opening.info(r), ratingMap(), null, null);
     }
 

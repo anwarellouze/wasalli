@@ -10,11 +10,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.wasalli.config.WasalliProperties;
 import com.wasalli.domain.Category;
+import com.wasalli.domain.Enums.AccountStatus;
 import com.wasalli.domain.Enums.RewardType;
 import com.wasalli.domain.Enums.Role;
 import com.wasalli.domain.Enums.SubscriptionStatus;
@@ -50,11 +52,12 @@ public class DataSeeder implements ApplicationRunner {
     private final ProductRepository products;
     private final ProductOptionRepository options;
     private final SubscriptionRepository subscriptions;
+    private final PasswordEncoder encoder;
 
     public DataSeeder(WasalliProperties props, AuthService auth, UserRepository users, RewardRepository rewards,
                       RestaurantRepository restaurants, OpeningHourRepository hours, CategoryRepository categories,
                       ProductRepository products,
-                      ProductOptionRepository options, SubscriptionRepository subscriptions) {
+                      ProductOptionRepository options, SubscriptionRepository subscriptions, PasswordEncoder encoder) {
         this.props = props;
         this.auth = auth;
         this.users = users;
@@ -65,6 +68,7 @@ public class DataSeeder implements ApplicationRunner {
         this.products = products;
         this.options = options;
         this.subscriptions = subscriptions;
+        this.encoder = encoder;
     }
 
     @Override
@@ -82,10 +86,17 @@ public class DataSeeder implements ApplicationRunner {
             if (users.findByRole(Role.ADMIN).isEmpty()) log.warn("Aucun administrateur : définir ADMIN_PASSWORD pour créer le compte {}", email);
             return;
         }
-        if (!users.existsByEmailIgnoreCase(email)) {
+        User existing = users.findByEmailIgnoreCase(email).orElse(null);
+        if (existing == null) {
             auth.createUser(email, password, "Administrateur", null, Role.ADMIN, null);
             log.info("Compte administrateur créé : {}", email);
+            return;
         }
+        existing.setPasswordHash(encoder.encode(password));
+        existing.setRole(Role.ADMIN);
+        existing.setAccountStatus(AccountStatus.ACTIVE);
+        users.save(existing);
+        log.info("Compte administrateur synchronisé : {}", email);
     }
 
     private void seedRewards() {

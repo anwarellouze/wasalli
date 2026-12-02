@@ -23,6 +23,7 @@ public class User {
     @Column(nullable = false) private String passwordHash;
     @Column(nullable = false) private String fullName;
     private String phone;
+    @Column(length = 500) private String bio;
     @Enumerated(EnumType.STRING) @Column(nullable = false) private Role role;
     @Enumerated(EnumType.STRING) @Column(nullable = false) private AccountStatus accountStatus = AccountStatus.ACTIVE;
     private String vehicle;

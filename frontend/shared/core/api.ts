@@ -67,6 +67,13 @@ export class Api {
     declareClosure: (r: M.ClosureRequest) => this.http.post<M.ClosureDto>(this.u('/restaurant/closures'), r),
     cancelClosure: (id: number) => this.http.delete<M.ClosureDto>(this.u(`/restaurant/closures/${id}`)),
     stats: () => this.http.get<M.RestaurantStats>(this.u('/restaurant/stats')),
+    promotions: () => this.http.get<M.PromotionDto[]>(this.u('/restaurant/promotions')),
+    createPromotion: (request: M.PromotionRequest) =>
+      this.http.post<M.PromotionDto>(this.u('/restaurant/promotions'), request),
+    setPromotionActive: (id: number, active: boolean) =>
+      this.http.patch<M.PromotionDto>(this.u(`/restaurant/promotions/${id}/active`), null, {
+        params: new HttpParams().set('active', active),
+      }),
     subscriptions: () => this.http.get<M.SubscriptionDto[]>(this.u('/restaurant/subscriptions')),
     menu: () => this.http.get<M.MenuDto>(this.u('/restaurant/menu')),
     createCategory: (r: M.CategoryRequest) => this.http.post<M.CategoryDto>(this.u('/restaurant/categories'), r),

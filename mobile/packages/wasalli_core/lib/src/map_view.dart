@@ -86,8 +86,8 @@ class _WasalliMapState extends State<WasalliMap> {
         alignment: Alignment.center,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-            color: const Color(0xFFE6ECF5),
-            borderRadius: BorderRadius.circular(12)),
+            color: Brand.surfaceVariant,
+            borderRadius: BorderRadius.circular(16)),
         child: const Text(
           "Carte indisponible : activez-la avec --dart-define=MAPS_ENABLED=true et une clé Google Maps.",
           textAlign: TextAlign.center,
@@ -97,7 +97,7 @@ class _WasalliMapState extends State<WasalliMap> {
     }
     final f = _focus;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       child: SizedBox(
         height: widget.height,
         child: GoogleMap(

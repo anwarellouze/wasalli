@@ -21,8 +21,8 @@ class ProfileScreen extends StatelessWidget {
             Row(children: [
               CircleAvatar(
                 radius: 28,
-                backgroundColor: const Color(0xFFDCE5FB),
-                child: Text(u.fullName.isEmpty ? '?' : u.fullName.substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.navy)),
+                backgroundColor: Brand.primarySoft,
+                child: Text(u.fullName.isEmpty ? '?' : u.fullName.substring(0, 1).toUpperCase(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Brand.primaryDark)),
               ),
               const SizedBox(width: 14),
               Expanded(

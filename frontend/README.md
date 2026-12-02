@@ -15,7 +15,7 @@ npm start -- admin                  # http://localhost:4200  (proxy /api -> http
 npm start -- restaurant --port 4201
 ```
 
-Le backend (`../wasalli-backend`) doit tourner sur le port 8080 (voir son README). Le proxy de développement est dans `proxy.conf.json`.
+Depuis la racine du dépôt, `.\run-project.ps1 web-admin` et `.\run-project.ps1 web-restaurant` choisissent automatiquement un port libre. Le backend (`../wasalli-backend`) doit tourner sur le port 8080 (voir son README). Le proxy de développement est dans `proxy.conf.json`.
 
 ## Production
 
@@ -31,7 +31,7 @@ Servez les fichiers avec une réécriture de toutes les routes vers `index.html`
 ## Contenu
 
 - **Entreprise** : tableau de bord (indicateurs, 7 derniers jours), restaurants (création, fiche, menu, horaires, statut), fermetures, livreurs (création, performance, suspension), clients, commandes (suivi détaillé), paiements, incidents, signalements, récompenses de fidélité, abonnements.
-- **Restaurant** : tableau de bord et statut d'ouverture, tableau de commandes en temps réel (acceptation, refus avec motif, préparation, prête ; alerte sonore), menu (catégories, produits, options, disponibilité), horaires hebdomadaires (plusieurs créneaux), fermetures exceptionnelles, statistiques, profil, abonnement.
+- **Restaurant** : tableau de bord et statut d'ouverture, tableau de commandes en temps réel (acceptation, refus avec motif, préparation, prête ; alerte sonore), menu (catégories, produits, options, disponibilité), codes promotionnels (pourcentage ou montant fixe, date d'expiration et notification intégrée aux clients), horaires hebdomadaires (plusieurs créneaux), fermetures exceptionnelles, statistiques, profil, abonnement.
 
 ## Choix techniques
 

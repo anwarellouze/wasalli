@@ -55,6 +55,8 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource(WasalliProperties props) {
         CorsConfiguration c = new CorsConfiguration();
         c.setAllowedOrigins(props.cors() == null || props.cors().allowedOrigins() == null ? List.of() : props.cors().allowedOrigins());
+        c.setAllowedOriginPatterns(props.cors() == null || props.cors().allowedOriginPatterns() == null
+                ? List.of() : props.cors().allowedOriginPatterns());
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         c.setMaxAge(3600L);

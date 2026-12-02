@@ -16,11 +16,14 @@ public class RestaurantController {
     private final RestaurantService restaurants;
     private final MenuService menus;
     private final OrderService orders;
+    private final PromotionService promotions;
 
-    public RestaurantController(RestaurantService restaurants, MenuService menus, OrderService orders) {
+    public RestaurantController(RestaurantService restaurants, MenuService menus, OrderService orders,
+                                PromotionService promotions) {
         this.restaurants = restaurants;
         this.menus = menus;
         this.orders = orders;
+        this.promotions = promotions;
     }
 
     private Long rid(Long userId) { return restaurants.ownedBy(userId).getId(); }
@@ -61,6 +64,22 @@ public class RestaurantController {
 
     @GetMapping("/subscriptions")
     public List<SubscriptionDto> subscriptions(@AuthenticationPrincipal Long uid) { return restaurants.subscriptionsOf(rid(uid)); }
+
+    // ---- promotions
+    @GetMapping("/promotions")
+    public List<PromotionDto> promotions(@AuthenticationPrincipal Long uid) { return promotions.mine(uid); }
+
+    @PostMapping("/promotions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PromotionDto createPromotion(@AuthenticationPrincipal Long uid, @Valid @RequestBody PromotionRequest request) {
+        return promotions.create(uid, request);
+    }
+
+    @PatchMapping("/promotions/{id}/active")
+    public PromotionDto setPromotionActive(@AuthenticationPrincipal Long uid, @PathVariable Long id,
+                                           @RequestParam boolean active) {
+        return promotions.setActive(uid, id, active);
+    }
 
     // ---- menu
     @GetMapping("/menu")

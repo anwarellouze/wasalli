@@ -1,0 +1,77 @@
+@startuml
+title Wasalli - Diagramme de cas d'utilisation
+left to right direction
+skinparam packageStyle rectangle
+
+actor Client
+actor Restaurant
+actor Livreur
+actor Administrateur
+
+rectangle "Plateforme Wasalli" {
+  package "Espace client" {
+    usecase "S'inscrire / se connecter" as UC_Auth
+    usecase "Rechercher un restaurant\net consulter le menu" as UC_Catalogue
+    usecase "Gerer ses adresses" as UC_Adresses
+    usecase "Obtenir un devis\n(promotion / recompense)" as UC_Devis
+    usecase "Passer une commande\n(paiement en especes)" as UC_Commander
+    usecase "Annuler une commande\nen attente" as UC_Annuler
+    usecase "Suivre une commande\net discuter" as UC_Suivre
+    usecase "Evaluer / signaler /\nbloquer un livreur" as UC_Avis
+    usecase "Consulter la fidelite,\nechanger des points" as UC_Fidelite
+    usecase "Donner un pourboire" as UC_Pourboire
+  }
+
+  package "Espace restaurant" {
+    usecase "Gerer le profil,\nles horaires et fermetures" as UC_RestoProfil
+    usecase "Gerer le menu,\nles produits et promotions" as UC_Menu
+    usecase "Traiter les commandes" as UC_TraiterCommande
+    usecase "Consulter les statistiques\net abonnements" as UC_RestoStats
+  }
+
+  package "Espace livreur" {
+    usecase "Consulter les livraisons\ndisponibles" as UC_Disponibles
+    usecase "Accepter une livraison" as UC_Accepter
+    usecase "Mettre a jour le statut\net la position GPS" as UC_Progression
+    usecase "Signaler un retard\nou un incident" as UC_Incident
+    usecase "Consulter l'historique,\nles revenus et retraits" as UC_Revenus
+  }
+
+  package "Espace administration" {
+    usecase "Gerer les comptes,\nrestaurants et livreurs" as UC_Gerer
+    usecase "Superviser commandes,\npaiements et incidents" as UC_Superviser
+    usecase "Gerer les signalements,\nrecompenses et abonnements" as UC_AdminConfig
+    usecase "Consulter les statistiques\nde la plateforme" as UC_AdminStats
+  }
+}
+
+Client --> UC_Auth
+Client --> UC_Catalogue
+Client --> UC_Adresses
+Client --> UC_Devis
+Client --> UC_Commander
+Client --> UC_Annuler
+Client --> UC_Suivre
+Client --> UC_Avis
+Client --> UC_Fidelite
+Client --> UC_Pourboire
+
+Restaurant --> UC_Auth
+Restaurant --> UC_RestoProfil
+Restaurant --> UC_Menu
+Restaurant --> UC_TraiterCommande
+Restaurant --> UC_RestoStats
+
+Livreur --> UC_Auth
+Livreur --> UC_Disponibles
+Livreur --> UC_Accepter
+Livreur --> UC_Progression
+Livreur --> UC_Incident
+Livreur --> UC_Revenus
+
+Administrateur --> UC_Auth
+Administrateur --> UC_Gerer
+Administrateur --> UC_Superviser
+Administrateur --> UC_AdminConfig
+Administrateur --> UC_AdminStats
+@enduml

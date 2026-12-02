@@ -59,7 +59,7 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(colors: [Brand.blue, Brand.navy], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  gradient: const LinearGradient(colors: [Brand.primary, Brand.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Vos points', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
@@ -78,13 +78,13 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(children: [
-                        const Icon(Icons.card_giftcard_rounded, color: Brand.blue),
+                        const Icon(Icons.card_giftcard_rounded, color: Brand.primary),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(r.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                             Text(rewardTypeLabel(r.type) + (r.type != RewardType.FREE_DELIVERY && r.value != null ? ' · ${formatMoney(r.value)}' : ''), style: TextStyle(color: muted, fontSize: 12)),
-                            Text('${r.pointsCost} points', style: const TextStyle(color: Brand.blue, fontWeight: FontWeight.w700)),
+                            Text('${r.pointsCost} points', style: const TextStyle(color: Brand.primary, fontWeight: FontWeight.w700)),
                           ]),
                         ),
                         FilledButton(

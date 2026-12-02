@@ -14,6 +14,7 @@ import com.wasalli.domain.CustomerOrder;
 import com.wasalli.domain.Delivery;
 import com.wasalli.domain.DeliveryIncident;
 import com.wasalli.domain.DeliveryTracking;
+import com.wasalli.domain.DriverWithdrawal;
 import com.wasalli.domain.Enums.OrderStatus;
 import com.wasalli.domain.Enums.PaymentStatus;
 import com.wasalli.domain.Payment;
@@ -25,10 +26,13 @@ import com.wasalli.dto.Dtos.EarningsDto;
 import com.wasalli.dto.Dtos.IncidentRequest;
 import com.wasalli.dto.Dtos.LocationRequest;
 import com.wasalli.dto.Dtos.TrackingDto;
+import com.wasalli.dto.Dtos.WithdrawRequest;
+import com.wasalli.dto.Dtos.WithdrawalDto;
 import com.wasalli.repo.BlockedDriverRepository;
 import com.wasalli.repo.DeliveryIncidentRepository;
 import com.wasalli.repo.DeliveryRepository;
 import com.wasalli.repo.DeliveryTrackingRepository;
+import com.wasalli.repo.DriverWithdrawalRepository;
 import com.wasalli.repo.OrderRepository;
 import com.wasalli.repo.PaymentRepository;
 import com.wasalli.repo.TipRepository;
@@ -52,6 +56,7 @@ public class DeliveryService {
     private final DeliveryRepository deliveries;
     private final DeliveryTrackingRepository tracking;
     private final DeliveryIncidentRepository incidents;
+    private final DriverWithdrawalRepository withdrawals;
     private final PaymentRepository payments;
     private final TipRepository tips;
     private final BlockedDriverRepository blocked;
@@ -61,13 +66,15 @@ public class DeliveryService {
     private final OpeningService opening;
 
     public DeliveryService(OrderRepository orders, DeliveryRepository deliveries, DeliveryTrackingRepository tracking,
-                           DeliveryIncidentRepository incidents, PaymentRepository payments, TipRepository tips,
+                           DeliveryIncidentRepository incidents, DriverWithdrawalRepository withdrawals,
+                           PaymentRepository payments, TipRepository tips,
                            BlockedDriverRepository blocked, UserRepository users, LoyaltyService loyalty,
                            NotificationService notifications, OpeningService opening) {
         this.orders = orders;
         this.deliveries = deliveries;
         this.tracking = tracking;
         this.incidents = incidents;
+        this.withdrawals = withdrawals;
         this.payments = payments;
         this.tips = tips;
         this.blocked = blocked;
@@ -210,7 +217,35 @@ public class DeliveryService {
             }
         }
         BigDecimal tipTotal = tips.findByDriverId(driverId).stream().map(Tip::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new EarningsDto(count, fees, tipTotal, fees.add(tipTotal));
+        BigDecimal total = fees.add(tipTotal);
+        BigDecimal withdrawn = withdrawals.findByDriverIdOrderByCreatedAtDesc(driverId).stream()
+                .map(DriverWithdrawal::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal available = total.subtract(withdrawn).max(BigDecimal.ZERO);
+        return new EarningsDto(count, fees, tipTotal, total, withdrawn, available);
+    }
+
+    @Transactional(readOnly = true)
+    public List<WithdrawalDto> withdrawalHistory(Long driverId) {
+        return withdrawals.findByDriverIdOrderByCreatedAtDesc(driverId).stream()
+                .map(w -> new WithdrawalDto(w.getId(), w.getAmount(), w.getDestination(), w.getCreatedAt())).toList();
+    }
+
+    @Transactional
+    public WithdrawalDto requestWithdrawal(Long driverId, WithdrawRequest req) {
+        EarningsDto e = earnings(driverId);
+        if (req.amount().compareTo(e.availableBalance()) > 0) {
+            throw ApiException.conflict("Solde disponible insuffisant pour ce retrait.");
+        }
+        DriverWithdrawal w = new DriverWithdrawal();
+        w.setDriver(users.getReferenceById(driverId));
+        w.setAmount(req.amount());
+        w.setDestination(req.destination() == null || req.destination().isBlank()
+                ? "Compte bancaire / Carte" : req.destination().trim());
+        w.setCreatedAt(opening.now());
+        w = withdrawals.save(w);
+        notifications.notify(w.getDriver(), "Retrait effectué",
+                "Votre retrait de " + w.getAmount() + " DT a été enregistré (" + w.getDestination() + ").");
+        return new WithdrawalDto(w.getId(), w.getAmount(), w.getDestination(), w.getCreatedAt());
     }
 
     // ------------------------------------------------------------------ suivi (client / admin)
@@ -247,6 +282,7 @@ public class DeliveryService {
         }
         return new TrackingDto(o.getStatus(), lat, lng, dist, eta, d == null ? 0 : d.getDelayMinutes(),
                 d == null ? null : d.getDelayReason(), d == null ? null : d.getDriver().getFullName(),
+                d == null ? null : d.getDriver().getPhone(),
                 lastUpdatedAt, timeline(o.getStatus()));
     }
 
@@ -282,7 +318,8 @@ public class DeliveryService {
         CustomerOrder o = d.getOrder();
         Restaurant r = o.getRestaurant();
         PaymentStatus ps = payments.findByOrderId(o.getId()).map(Payment::getStatus).orElse(null);
-        return new DeliveryDto(d.getId(), o.getId(), r.getName(), r.getAddress(), o.getDeliveryAddress(), o.getStatus(),
+        return new DeliveryDto(d.getId(), o.getId(), r.getName(), r.getAddress(), o.getDeliveryAddress(),
+                o.getClient().getFullName(), o.getClient().getPhone(), o.getStatus(),
                 o.getTotal(), o.getPaymentMethod(), ps, o.getDeliveryFee(), d.getAssignedAt(), d.getDeliveredAt());
     }
 }

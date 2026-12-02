@@ -31,11 +31,15 @@ public class AddressService {
     public AddressDto create(Long userId, AddressRequest r) {
         Address a = new Address();
         a.setUser(users.getReferenceById(userId));
-        a.setLabel(r.label());
-        a.setLine(r.line().trim());
-        a.setCity(r.city());
-        a.setLatitude(r.latitude());
-        a.setLongitude(r.longitude());
+        apply(a, r);
+        return dto(addresses.save(a));
+    }
+
+    @Transactional
+    public AddressDto update(Long userId, Long id, AddressRequest r) {
+        Address a = addresses.findById(id).filter(x -> x.getUser().getId().equals(userId))
+                .orElseThrow(() -> ApiException.notFound("Adresse"));
+        apply(a, r);
         return dto(addresses.save(a));
     }
 
@@ -46,7 +50,19 @@ public class AddressService {
         addresses.delete(a);
     }
 
+    private static void apply(Address a, AddressRequest r) {
+        a.setLabel(r.label() == null || r.label().isBlank() ? null : r.label().trim());
+        a.setLine(r.line().trim());
+        a.setStreet(r.street() == null || r.street().isBlank() ? null : r.street().trim());
+        a.setPostalCode(r.postalCode() == null || r.postalCode().isBlank() ? null : r.postalCode().trim());
+        a.setApartment(r.apartment() == null || r.apartment().isBlank() ? null : r.apartment().trim());
+        a.setCity(r.city() == null || r.city().isBlank() ? null : r.city().trim());
+        a.setLatitude(r.latitude());
+        a.setLongitude(r.longitude());
+    }
+
     private static AddressDto dto(Address a) {
-        return new AddressDto(a.getId(), a.getLabel(), a.getLine(), a.getCity(), a.getLatitude(), a.getLongitude());
+        return new AddressDto(a.getId(), a.getLabel(), a.getLine(), a.getStreet(), a.getPostalCode(),
+                a.getApartment(), a.getCity(), a.getLatitude(), a.getLongitude());
     }
 }

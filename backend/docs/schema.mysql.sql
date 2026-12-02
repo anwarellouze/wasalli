@@ -8,6 +8,7 @@ CREATE TABLE users (
   password_hash VARCHAR(255) NOT NULL,
   full_name VARCHAR(255) NOT NULL,
   phone VARCHAR(255),
+  bio VARCHAR(500),
   role VARCHAR(20) NOT NULL,
   account_status VARCHAR(20) NOT NULL,
   vehicle VARCHAR(255),
@@ -133,6 +134,9 @@ CREATE TABLE addresses (
   user_id BIGINT NOT NULL,
   label VARCHAR(255),
   line VARCHAR(255) NOT NULL,
+  street VARCHAR(255),
+  postal_code VARCHAR(255),
+  apartment VARCHAR(255),
   city VARCHAR(255),
   latitude DOUBLE,
   longitude DOUBLE,
@@ -174,6 +178,7 @@ CREATE TABLE orders (
   total DECIMAL(12,3) NOT NULL,
   note VARCHAR(500),
   redemption_id BIGINT,
+  promotion_code VARCHAR(32),
   rejection_reason VARCHAR(255),
   delivered_at DATETIME(6),
   created_at DATETIME(6) NOT NULL,
@@ -210,6 +215,17 @@ CREATE TABLE deliveries (
   CONSTRAINT fk_deliveries_order FOREIGN KEY (order_id) REFERENCES orders(id),
   CONSTRAINT fk_deliveries_driver FOREIGN KEY (driver_id) REFERENCES users(id),
   INDEX idx_deliveries_driver (driver_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE order_messages (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT NOT NULL,
+  sender_id BIGINT NOT NULL,
+  message_text VARCHAR(1000) NOT NULL,
+  sent_at DATETIME(6) NOT NULL,
+  CONSTRAINT fk_order_messages_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_order_messages_sender FOREIGN KEY (sender_id) REFERENCES users(id),
+  INDEX idx_order_messages_order_sent (order_id, sent_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE delivery_tracking (
@@ -268,6 +284,21 @@ CREATE TABLE loyalty_transactions (
   order_id BIGINT,
   created_at DATETIME(6) NOT NULL,
   CONSTRAINT fk_loytx_account FOREIGN KEY (account_id) REFERENCES loyalty_accounts(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE promotions (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  restaurant_id BIGINT NOT NULL,
+  code VARCHAR(32) NOT NULL,
+  description VARCHAR(120),
+  promotion_type VARCHAR(16) NOT NULL,
+  discount_value DECIMAL(12,3) NOT NULL,
+  expires_at DATETIME(6) NOT NULL,
+  active BOOLEAN NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  CONSTRAINT fk_promotions_restaurant FOREIGN KEY (restaurant_id) REFERENCES restaurants(id) ON DELETE CASCADE,
+  UNIQUE KEY uk_promotions_restaurant_code (restaurant_id, code),
+  INDEX idx_promotions_restaurant_active_expiry (restaurant_id, active, expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE restaurant_subscriptions (
@@ -331,4 +362,23 @@ CREATE TABLE blocked_drivers (
   UNIQUE KEY uq_blocked (client_id, driver_id),
   CONSTRAINT fk_blocked_client FOREIGN KEY (client_id) REFERENCES users(id),
   CONSTRAINT fk_blocked_driver FOREIGN KEY (driver_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE password_reset_codes (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(255) NOT NULL,
+  code VARCHAR(10) NOT NULL,
+  expires_at DATETIME(6) NOT NULL,
+  verified BOOLEAN NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  INDEX idx_reset_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE driver_withdrawals (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  driver_id BIGINT NOT NULL,
+  amount DECIMAL(12,3) NOT NULL,
+  destination VARCHAR(120) NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  CONSTRAINT fk_withdrawals_driver FOREIGN KEY (driver_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

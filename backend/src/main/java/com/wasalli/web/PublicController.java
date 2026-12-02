@@ -2,6 +2,7 @@ package com.wasalli.web;
 
 import com.wasalli.dto.Dtos.*;
 import com.wasalli.service.CatalogData;
+import com.wasalli.service.FeedbackService;
 import com.wasalli.service.MenuService;
 import com.wasalli.service.RestaurantService;
 import java.util.List;
@@ -13,10 +14,12 @@ import org.springframework.web.bind.annotation.*;
 public class PublicController {
     private final RestaurantService restaurants;
     private final MenuService menus;
+    private final FeedbackService feedback;
 
-    public PublicController(RestaurantService restaurants, MenuService menus) {
+    public PublicController(RestaurantService restaurants, MenuService menus, FeedbackService feedback) {
         this.restaurants = restaurants;
         this.menus = menus;
+        this.feedback = feedback;
     }
 
     @GetMapping("/catalog")
@@ -41,4 +44,14 @@ public class PublicController {
 
     @GetMapping("/restaurants/{id}/similar-open")
     public List<RestaurantSummary> similarOpen(@PathVariable Long id) { return restaurants.similarOpen(id); }
+
+    @GetMapping("/restaurants/{id}/reviews")
+    public List<PublicReviewDto> reviews(@PathVariable Long id) { return feedback.restaurantReviews(id); }
+
+    @GetMapping("/dishes")
+    public List<PublicDishDto> dishes(@RequestParam(required = false) String q,
+                                      @RequestParam(required = false) String category,
+                                      @RequestParam(required = false) Long restaurantId) {
+        return menus.searchDishes(q, category, restaurantId);
+    }
 }

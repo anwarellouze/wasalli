@@ -41,6 +41,7 @@ public class CustomerOrder {
     @Column(nullable = false, precision = 12, scale = 3) private BigDecimal total = BigDecimal.ZERO;
     @Column(length = 500) private String note;
     private Long redemptionId;
+    @Column(length = 32) private String promotionCode;
     @Column(length = 255) private String rejectionReason;
     private LocalDateTime deliveredAt;
     @Column(nullable = false) private LocalDateTime createdAt = LocalDateTime.now();

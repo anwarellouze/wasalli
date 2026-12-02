@@ -1,0 +1,98 @@
+@startuml
+title Wasalli - Sequence de commande et livraison
+autonumber
+
+actor Client
+participant "Application client" as AppClient
+participant "API Wasalli" as API
+participant "OrderService" as Orders
+database "Base de donnees" as DB
+participant "Notifications" as Notifications
+participant "Application restaurant" as AppRestaurant
+participant "Application livreur" as AppLivreur
+participant "DeliveryService" as Deliveries
+participant "LoyaltyService" as Loyalty
+participant "FeedbackService" as Feedback
+
+Client -> AppClient: Confirmer le panier\n(adresse, promotion, especes)
+AppClient -> API: POST /api/client/cart/quote
+API -> Orders: quote(clientId, panier)
+Orders -> DB: Lire restaurant, produits,\npromotion et recompense
+DB --> Orders: Donnees et disponibilite
+Orders --> API: Devis calcule cote serveur
+API --> AppClient: Sous-total, frais, reduction, total
+
+AppClient -> API: POST /api/client/orders
+API -> Orders: create(clientId, commande)
+Orders -> DB: Verifier disponibilite,\nprix et adresse
+DB --> Orders: Donnees valides
+Orders -> DB: Enregistrer commande PENDING\net paiement en attente
+Orders -> Notifications: Notifier le restaurant
+Notifications ->> AppRestaurant: Nouvelle commande
+Orders --> API: Commande creee
+API --> AppClient: Commande PENDING
+
+AppRestaurant -> API: POST /api/restaurant/orders/{id}/accept
+API -> Orders: restaurantTransition(ACCEPTED)
+Orders -> DB: Enregistrer ACCEPTED
+Orders -> Notifications: Notifier le client
+Notifications ->> AppClient: Commande acceptee
+AppRestaurant -> API: POST /api/restaurant/orders/{id}/preparing
+API -> Orders: restaurantTransition(PREPARING)
+Orders -> DB: Enregistrer PREPARING
+Orders -> Notifications: Notifier le client
+Notifications ->> AppClient: Commande en preparation
+AppRestaurant -> API: POST /api/restaurant/orders/{id}/ready
+API -> Orders: restaurantTransition(READY)
+Orders -> DB: Enregistrer READY
+Orders -> Notifications: Notifier le client
+Notifications ->> AppClient: Commande prete
+
+AppLivreur -> API: GET /api/driver/deliveries/available
+API -> Deliveries: available(driverId)
+Deliveries -> DB: Chercher commandes READY
+DB --> Deliveries: Livraisons disponibles
+Deliveries --> API: Liste des livraisons
+API --> AppLivreur: Livraisons disponibles
+AppLivreur -> API: POST /api/driver/deliveries/{id}/accept
+API -> Deliveries: accept(driverId, orderId)
+Deliveries -> DB: Assigner le livreur,\npasser a ASSIGNED
+Deliveries -> Notifications: Notifier client et restaurant
+Notifications ->> AppClient: Livreur affecte
+
+AppLivreur -> API: POST /api/driver/deliveries/{id}/status\n(PICKED_UP)
+API -> Deliveries: progress(PICKED_UP)
+Deliveries -> DB: Enregistrer PICKED_UP
+AppLivreur -> API: POST /api/driver/deliveries/{id}/status\n(ON_DELIVERY)
+API -> Deliveries: progress(ON_DELIVERY)
+Deliveries -> DB: Enregistrer ON_DELIVERY
+AppLivreur -> API: POST /api/driver/deliveries/{id}/location
+API -> Deliveries: updateLocation(position)
+Deliveries -> DB: Enregistrer position GPS
+Client -> AppClient: Consulter le suivi
+AppClient -> API: GET /api/client/orders/{id}/tracking
+API -> Deliveries: trackingForClient(clientId, orderId)
+Deliveries -> DB: Lire statut et derniere position
+DB --> Deliveries: Statut et position
+Deliveries --> API: Suivi (livraison active)
+API --> AppClient: Statut et position GPS
+
+AppLivreur -> API: POST /api/driver/deliveries/{id}/status\n(DELIVERED)
+API -> Deliveries: progress(DELIVERED)
+Deliveries -> DB: Enregistrer DELIVERED,\nconfirmer paiement en especes
+Deliveries -> Loyalty: earn(commande)
+Loyalty -> DB: Ajouter les points de fidelite
+Deliveries -> Notifications: Notifier le client
+Notifications ->> AppClient: Commande livree
+Client -> AppClient: Laisser un avis ou un pourboire
+alt Avis
+  AppClient -> API: POST /api/client/orders/{id}/review
+  API -> Feedback: review(clientId, orderId, avis)
+  Feedback -> DB: Enregistrer l'avis
+else Pourboire
+  AppClient -> API: POST /api/client/orders/{id}/tip
+  API -> Orders: addTip(clientId, orderId, montant)
+  Orders -> DB: Enregistrer le pourboire
+end
+API --> AppClient: Confirmation
+@enduml

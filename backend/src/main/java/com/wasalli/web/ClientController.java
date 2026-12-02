@@ -17,14 +17,19 @@ public class ClientController {
     private final LoyaltyService loyalty;
     private final FeedbackService feedback;
     private final AddressService addresses;
+    private final OrderMessageService messages;
+    private final ReverseGeocodingService geocoding;
 
     public ClientController(OrderService orders, DeliveryService deliveries, LoyaltyService loyalty,
-                            FeedbackService feedback, AddressService addresses) {
+                            FeedbackService feedback, AddressService addresses, OrderMessageService messages,
+                            ReverseGeocodingService geocoding) {
         this.orders = orders;
         this.deliveries = deliveries;
         this.loyalty = loyalty;
         this.feedback = feedback;
         this.addresses = addresses;
+        this.messages = messages;
+        this.geocoding = geocoding;
     }
 
     // ---- adresses
@@ -34,6 +39,16 @@ public class ClientController {
     @PostMapping("/addresses")
     @ResponseStatus(HttpStatus.CREATED)
     public AddressDto addAddress(@AuthenticationPrincipal Long uid, @Valid @RequestBody AddressRequest r) { return addresses.create(uid, r); }
+
+    @PostMapping("/addresses/reverse-geocode")
+    public ReverseGeocodeDto reverseGeocode(@Valid @RequestBody ReverseGeocodeRequest r) {
+        return geocoding.reverse(r.latitude(), r.longitude());
+    }
+
+    @PutMapping("/addresses/{id}")
+    public AddressDto updateAddress(@AuthenticationPrincipal Long uid, @PathVariable Long id, @Valid @RequestBody AddressRequest r) {
+        return addresses.update(uid, id, r);
+    }
 
     @DeleteMapping("/addresses/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -59,6 +74,17 @@ public class ClientController {
     @GetMapping("/orders/{id}/tracking")
     public TrackingDto tracking(@AuthenticationPrincipal Long uid, @PathVariable Long id) { return deliveries.trackingForClient(uid, id); }
 
+    @GetMapping("/orders/{id}/messages")
+    public List<OrderMessageDto> messages(@AuthenticationPrincipal Long uid, @PathVariable Long id) {
+        return messages.clientMessages(uid, id);
+    }
+
+    @PostMapping("/orders/{id}/messages")
+    @ResponseStatus(HttpStatus.CREATED)
+    public OrderMessageDto sendMessage(@AuthenticationPrincipal Long uid, @PathVariable Long id, @Valid @RequestBody MessageRequest r) {
+        return messages.sendFromClient(uid, id, r);
+    }
+
     @PostMapping("/orders/{id}/tip")
     public OrderDto tip(@AuthenticationPrincipal Long uid, @PathVariable Long id, @Valid @RequestBody TipRequest r) {
         return orders.addTip(uid, id, r.amount());
@@ -70,6 +96,9 @@ public class ClientController {
     public ReviewDto review(@AuthenticationPrincipal Long uid, @PathVariable Long id, @Valid @RequestBody ReviewRequest r) {
         return feedback.review(uid, id, r);
     }
+
+    @GetMapping("/reviews")
+    public List<ClientReviewItemDto> myReviews(@AuthenticationPrincipal Long uid) { return feedback.clientReviews(uid); }
 
     @PostMapping("/orders/{id}/report-driver")
     @ResponseStatus(HttpStatus.CREATED)

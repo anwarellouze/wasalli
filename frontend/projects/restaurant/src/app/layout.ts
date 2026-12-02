@@ -5,6 +5,7 @@ export const NAV: NavItem[] = [
   { label: 'Tableau de bord', path: '/dashboard', icon: 'dashboard', group: 'Aujourd\'hui' },
   { label: 'Commandes', path: '/orders', icon: 'orders', group: 'Aujourd\'hui' },
   { label: 'Menu', path: '/menu', icon: 'menu_book', group: 'Mon restaurant' },
+  { label: 'Promotions', path: '/promotions', icon: 'tags', group: 'Mon restaurant' },
   { label: 'Horaires', path: '/hours', icon: 'clock', group: 'Mon restaurant' },
   { label: 'Fermetures', path: '/closures', icon: 'door-closed', group: 'Mon restaurant' },
   { label: 'Profil', path: '/profile', icon: 'store', group: 'Mon restaurant' },

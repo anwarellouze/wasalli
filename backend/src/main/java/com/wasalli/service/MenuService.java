@@ -1,15 +1,19 @@
 package com.wasalli.service;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.wasalli.domain.Category;
+import com.wasalli.domain.Enums.RestaurantStatus;
 import com.wasalli.domain.Product;
 import com.wasalli.domain.ProductOption;
 import com.wasalli.domain.ProductOptionValue;
+import com.wasalli.domain.Restaurant;
 import com.wasalli.dto.Dtos.CategoryDto;
 import com.wasalli.dto.Dtos.CategoryRequest;
 import com.wasalli.dto.Dtos.MenuDto;
@@ -19,10 +23,12 @@ import com.wasalli.dto.Dtos.OptionValueDto;
 import com.wasalli.dto.Dtos.OptionValueRequest;
 import com.wasalli.dto.Dtos.ProductDto;
 import com.wasalli.dto.Dtos.ProductRequest;
+import com.wasalli.dto.Dtos.PublicDishDto;
 import com.wasalli.repo.CategoryRepository;
 import com.wasalli.repo.ProductOptionRepository;
 import com.wasalli.repo.ProductRepository;
 import com.wasalli.repo.RestaurantRepository;
+import com.wasalli.repo.ReviewRepository;
 import com.wasalli.web.ApiException;
 
 /** Catégories, produits, options et suppléments (sections 13 et 14). */
@@ -32,13 +38,17 @@ public class MenuService {
     private final ProductRepository products;
     private final ProductOptionRepository options;
     private final RestaurantRepository restaurants;
+    private final ReviewRepository reviews;
+    private final OpeningService opening;
 
     public MenuService(CategoryRepository categories, ProductRepository products, ProductOptionRepository options,
-                       RestaurantRepository restaurants) {
+                       RestaurantRepository restaurants, ReviewRepository reviews, OpeningService opening) {
         this.categories = categories;
         this.products = products;
         this.options = options;
         this.restaurants = restaurants;
+        this.reviews = reviews;
+        this.opening = opening;
     }
 
     @Transactional(readOnly = true)
@@ -47,6 +57,42 @@ public class MenuService {
         return new MenuDto(
                 categories.findByRestaurantIdOrderBySortOrderAsc(restaurantId).stream().map(MenuService::dto).toList(),
                 products.findByRestaurantId(restaurantId).stream().map(this::dto).toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<PublicDishDto> searchDishes(String q, String category, Long restaurantId) {
+        String needle = q == null ? "" : q.trim().toLowerCase();
+        String catNeedle = category == null ? "" : category.trim().toLowerCase();
+        Map<Long, Double> ratings = new HashMap<>();
+        for (Object[] row : reviews.restaurantRatings()) {
+            ratings.put((Long) row[0], Math.round(((Number) row[1]).doubleValue() * 10) / 10.0);
+        }
+        List<Restaurant> activeRestaurants = restaurantId != null
+                ? restaurants.findById(restaurantId).filter(r -> r.getStatus() == RestaurantStatus.ACTIVE).stream().toList()
+                : restaurants.findByStatus(RestaurantStatus.ACTIVE);
+        return activeRestaurants.stream().flatMap(r -> {
+            boolean canOrder = opening.info(r).canOrder();
+            Double rating = ratings.get(r.getId());
+            return products.findByRestaurantId(r.getId()).stream()
+                    .filter(Product::isAvailable)
+                    .filter(p -> {
+                        String catName = p.getCategory() == null ? "" : p.getCategory().getName().toLowerCase();
+                        boolean matchQ = needle.isEmpty()
+                                || p.getName().toLowerCase().contains(needle)
+                                || (p.getDescription() != null && p.getDescription().toLowerCase().contains(needle))
+                                || catName.contains(needle)
+                                || r.getName().toLowerCase().contains(needle);
+                        boolean matchCat = catNeedle.isEmpty() || catName.contains(catNeedle) || p.getName().toLowerCase().contains(catNeedle);
+                        return matchQ && matchCat;
+                    })
+                    .map(p -> {
+                        ProductDto pd = dto(p);
+                        return new PublicDishDto(pd.id(), r.getId(), r.getName(), rating, r.getDeliveryFee(),
+                                r.getPrepMinutes(), canOrder, pd.categoryId(),
+                                p.getCategory() == null ? null : p.getCategory().getName(),
+                                pd.name(), pd.description(), pd.price(), pd.imageUrl(), pd.available(), pd.options());
+                    });
+        }).toList();
     }
 
     @Transactional

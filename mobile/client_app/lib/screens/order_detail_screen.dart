@@ -176,7 +176,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
-              Container(width: 14, height: 14, decoration: BoxDecoration(color: i <= current ? Brand.blue : const Color(0xFFD5DCEA), shape: BoxShape.circle)),
+              Container(width: 14, height: 14, decoration: BoxDecoration(color: i <= current ? Brand.primary : const Color(0xFFD5DCEA), shape: BoxShape.circle)),
               const SizedBox(width: 12),
               Text(_steps[i].$2,
                   style: TextStyle(fontWeight: i == current ? FontWeight.w800 : FontWeight.w500, color: i <= current ? null : Theme.of(context).colorScheme.onSurfaceVariant)),
@@ -188,6 +188,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Widget _tracking(BuildContext context, OrderDto o, TrackingDto? t) {
     final driver = t?.driverName ?? o.driverName;
+    final driverPhone = t?.driverPhone;
     final distance = formatDistanceKm(t?.distanceKm);
     final hasDriverPosition = t?.driverLat != null && t?.driverLng != null;
     final pins = <MapPin>[
@@ -222,6 +223,34 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         if ((t?.delayMinutes ?? 0) > 0) ...[
           const SizedBox(height: 8),
           Banner2('Retard estimé de ${t!.delayMinutes} min${t.delayReason == null ? '' : ' · ${delayReasonLabel(t.delayReason!)}'}'),
+        ],
+        if (o.status.isDeliveryActive && driver != null) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: driverPhone == null || driverPhone.isEmpty ? null : () => callPhone(context, driverPhone),
+                icon: const Icon(Icons.call_outlined),
+                label: const Text('Appeler'),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => OrderChatScreen(
+                      orderId: o.id,
+                      role: ChatRole.client,
+                      otherPartyName: driver,
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+                label: const Text('Écrire au livreur'),
+              ),
+            ],
+          ),
         ],
         const SizedBox(height: 10),
         _DestinationMap(address: o.deliveryAddress, driverPins: pins),
@@ -263,6 +292,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         AmountRow('Sous-total', o.subtotal),
         AmountRow('Livraison', o.deliveryFee),
         if ((o.discount ?? 0) > 0) AmountRow('Réduction', -(o.discount!)),
+        if (o.promotionCode != null)
+          Text(
+            'Code promotionnel : ${o.promotionCode}',
+            style: TextStyle(color: muted, fontSize: 12),
+          ),
         if ((o.tip ?? 0) > 0) AmountRow('Pourboire', o.tip),
         AmountRow('Total', o.total, strong: true),
         const SizedBox(height: 8),

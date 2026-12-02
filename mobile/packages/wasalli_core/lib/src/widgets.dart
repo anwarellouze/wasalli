@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -18,14 +19,14 @@ class WasalliLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = large ? 64.0 : 36.0;
-    final color = light ? Colors.white : Brand.navy;
+    final color = light ? Colors.white : Brand.ink;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(color: Brand.blue, borderRadius: BorderRadius.circular(size * 0.3)),
+          decoration: BoxDecoration(color: Brand.primary, borderRadius: BorderRadius.circular(size * 0.3)),
           child: Icon(Icons.delivery_dining_rounded, color: Colors.white, size: size * 0.62),
         ),
         SizedBox(width: large ? 14 : 10),
@@ -57,8 +58,8 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      Tone.neutral => (const Color(0xFFE6ECF5), const Color(0xFF3A4766)),
-      Tone.info => (const Color(0xFFDCE5FB), Brand.blueDark),
+      Tone.neutral => (Brand.surfaceVariant, const Color(0xFF55514D)),
+      Tone.info => (Brand.primarySoft, Brand.primaryDark),
       Tone.success => (const Color(0xFFD8F1E8), Brand.success),
       Tone.warning => (const Color(0xFFFBEBC9), Brand.warningText),
       Tone.danger => (const Color(0xFFF9DDD8), Brand.danger),
@@ -121,8 +122,8 @@ class EmptyState extends StatelessWidget {
             Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(color: Color(0xFFDCE5FB), shape: BoxShape.circle),
-              child: Icon(icon, size: 34, color: Brand.blue),
+              decoration: const BoxDecoration(color: Brand.primarySoft, shape: BoxShape.circle),
+              child: Icon(icon, size: 34, color: Brand.primary),
             ),
             const SizedBox(height: 16),
             Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
@@ -280,8 +281,8 @@ class RemoteImage extends StatelessWidget {
     final placeholder = Container(
       width: width,
       height: height,
-      color: const Color(0xFFDCE5FB),
-      child: Icon(icon, color: Brand.blue.withValues(alpha: 0.6), size: 32),
+      color: Brand.primarySoft,
+      child: Icon(icon, color: Brand.primary.withValues(alpha: 0.6), size: 32),
     );
     final u = url;
     final child = (u == null || u.isEmpty)
@@ -300,7 +301,7 @@ class QuantityStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(border: Border.all(color: const Color(0xFFC3CDDD)), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(border: Border.all(color: Brand.outline), borderRadius: BorderRadius.circular(14)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(
             tooltip: 'Diminuer la quantité',
@@ -409,7 +410,7 @@ class Banner2 extends StatelessWidget {
     final (bg, fg) = switch (tone) {
       Tone.danger => (const Color(0xFFF9DDD8), Brand.danger),
       Tone.success => (const Color(0xFFD8F1E8), Brand.success),
-      Tone.info => (const Color(0xFFDCE5FB), Brand.blueDark),
+      Tone.info => (Brand.primarySoft, Brand.primaryDark),
       _ => (const Color(0xFFFBEBC9), Brand.warningText),
     };
     return Container(
@@ -464,6 +465,35 @@ Future<void> openInMaps(BuildContext context, String? address) async {
   if (!ok && context.mounted) showSnack(context, 'Aucune application de cartes disponible.', error: true);
 }
 
+Future<void> callPhone(BuildContext context, String? phone) async {
+  final number = phone?.trim();
+  if (number == null || number.isEmpty) {
+    showSnack(context, 'Numéro de téléphone indisponible.', error: true);
+    return;
+  }
+  final uri = Uri(scheme: 'tel', path: number);
+  final opened = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+  if (!opened && context.mounted) showSnack(context, 'Impossible d’ouvrir l’application téléphone.', error: true);
+}
+
+class OpenStreetMapAttribution extends StatelessWidget {
+  const OpenStreetMapAttribution({super.key});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: () async {
+          final opened = await launchUrl(
+            Uri.https('www.openstreetmap.org', '/copyright'),
+            mode: LaunchMode.externalApplication,
+          ).catchError((_) => false);
+          if (!opened && context.mounted) {
+            showSnack(context, 'Impossible d’ouvrir la page OpenStreetMap.', error: true);
+          }
+        },
+        child: const Text('© OpenStreetMap contributors'),
+      );
+}
+
 /// Puce de sélection (filtre).
 class Pill extends StatelessWidget {
   const Pill({super.key, required this.label, required this.selected, required this.onTap, this.icon});
@@ -479,7 +509,7 @@ class Pill extends StatelessWidget {
         selected: selected,
         onSelected: (_) => onTap(),
         showCheckmark: false,
-        selectedColor: const Color(0xFFDCE5FB),
+        selectedColor: Brand.primarySoft,
         backgroundColor: Colors.white,
       );
 }
@@ -501,7 +531,7 @@ class ChoiceRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(children: [
-            Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded, color: selected ? Brand.blue : const Color(0xFF8A96B0)),
+            Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded, color: selected ? Brand.primary : const Color(0xFF8A96B0)),
             const SizedBox(width: 12),
             if (leading != null) ...[leading!, const SizedBox(width: 10)],
             Expanded(
@@ -514,4 +544,365 @@ class ChoiceRow extends StatelessWidget {
           ]),
         ),
       );
+}
+
+// ------------------------------------------------------------------ Composants Figma Food Delivery
+
+/// Bouton circulaire (45x45) fidèle au modèle Figma (retour, menu, plus, panier).
+class FigmaCircleButton extends StatelessWidget {
+  const FigmaCircleButton({
+    super.key,
+    required this.icon,
+    this.onTap,
+    this.tooltip,
+    this.backgroundColor = Brand.circleButton,
+    this.iconColor = Brand.ink,
+    this.size = 45,
+  });
+  final IconData icon;
+  final VoidCallback? onTap;
+  final String? tooltip;
+  final Color backgroundColor;
+  final Color iconColor;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final child = Material(
+      color: backgroundColor,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Icon(icon, color: iconColor, size: size * 0.46),
+        ),
+      ),
+    );
+    return tooltip == null ? child : Tooltip(message: tooltip!, child: child);
+  }
+}
+
+/// Bouton panier sombre avec pastille orange du nombre d'articles (Home / Search Figma).
+class FigmaCartButton extends StatelessWidget {
+  const FigmaCartButton({super.key, required this.count, required this.onTap});
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        FigmaCircleButton(
+          icon: Icons.shopping_bag_outlined,
+          backgroundColor: Brand.ink,
+          iconColor: Colors.white,
+          tooltip: 'Panier',
+          onTap: onTap,
+        ),
+        if (count > 0)
+          Positioned(
+            right: -2,
+            top: -4,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+              decoration: const BoxDecoration(color: Brand.primary, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: Text(
+                count > 99 ? '99+' : '$count',
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// En-tête sombre avec rayons radiaux subtils (Login / SignUp / Forgot Password / Verification Figma).
+class FigmaDarkAuthScaffold extends StatelessWidget {
+  const FigmaDarkAuthScaffold({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.child,
+    this.onBack,
+    this.headerHighlight,
+  });
+  final String title;
+  final String subtitle;
+  final Widget child;
+  final VoidCallback? onBack;
+  final String? headerHighlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Brand.darkHeader,
+      body: Stack(
+        children: [
+          Positioned.fill(child: CustomPaint(painter: _AuthSunburstPainter())),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: onBack != null
+                            ? FigmaCircleButton(
+                                icon: Icons.chevron_left_rounded,
+                                backgroundColor: Colors.white,
+                                iconColor: Brand.ink,
+                                tooltip: 'Retour',
+                                onTap: onBack,
+                              )
+                            : const SizedBox(height: 45),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        subtitle,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 15),
+                      ),
+                      if (headerHighlight != null && headerHighlight!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          headerHighlight!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                    ),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: child,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuthSunburstPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rayPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.04)
+      ..strokeWidth = 3;
+    const origin = Offset(24, 24);
+    for (var i = 0; i < 28; i++) {
+      final angle = (i / 28) * math.pi * 0.65;
+      canvas.drawLine(origin, Offset(origin.dx + math.cos(angle) * 180, origin.dy + math.sin(angle) * 180), rayPaint);
+    }
+    final arcPaint = Paint()
+      ..color = Brand.primary.withValues(alpha: 0.16)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    canvas.drawCircle(Offset(size.width - 10, 40), 75, arcPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class FigmaFieldLabel extends StatelessWidget {
+  const FigmaFieldLabel(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          text.toUpperCase(),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Brand.inkSecondary, letterSpacing: 0.5),
+        ),
+      );
+}
+
+class FigmaSectionHeader extends StatelessWidget {
+  const FigmaSectionHeader({super.key, required this.title, this.actionLabel = 'Voir tout', this.onAction});
+  final String title;
+  final String actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Brand.inkSecondary)),
+        if (onAction != null)
+          InkWell(
+            onTap: onAction,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(actionLabel, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Brand.inkSecondary)),
+                const Icon(Icons.chevron_right_rounded, size: 18, color: Brand.muted),
+              ]),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Graphique spline orange avec aire dégradée (fidèle à la carte Revenu du dashboard Figma).
+class FigmaAreaChart extends StatelessWidget {
+  const FigmaAreaChart({
+    super.key,
+    required this.values,
+    required this.labels,
+    this.height = 120,
+    this.highlightIndex,
+    this.highlightLabel,
+  });
+  final List<double> values;
+  final List<String> labels;
+  final double height;
+  final int? highlightIndex;
+  final String? highlightLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final safeValues = values.isEmpty ? [0.0, 0.0] : (values.length == 1 ? [0.0, values.first] : values);
+    final idx = (highlightIndex ?? safeValues.length - 1).clamp(0, safeValues.length - 1);
+    return Column(
+      children: [
+        SizedBox(
+          height: height,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _AreaChartPainter(values: safeValues, highlightIndex: idx),
+            child: highlightLabel == null
+                ? null
+                : Align(
+                    alignment: Alignment.topCenter,
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: Brand.ink, borderRadius: BorderRadius.circular(8)),
+                      child: Text(highlightLabel!, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+          ),
+        ),
+        if (labels.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final l in labels)
+                Text(l, style: const TextStyle(fontSize: 11, color: Brand.hint, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _AreaChartPainter extends CustomPainter {
+  _AreaChartPainter({required this.values, required this.highlightIndex});
+  final List<double> values;
+  final int highlightIndex;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final maxVal = values.fold<double>(0, math.max);
+    final normMax = maxVal <= 0 ? 1.0 : maxVal * 1.15;
+    const topPad = 24.0;
+    const botPad = 8.0;
+    final usableH = math.max(10.0, size.height - topPad - botPad);
+
+    final pts = <Offset>[];
+    for (var i = 0; i < values.length; i++) {
+      final x = values.length == 1 ? size.width / 2 : (i / (values.length - 1)) * size.width;
+      final y = topPad + usableH * (1 - (values[i] / normMax));
+      pts.add(Offset(x, y));
+    }
+
+    final linePath = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 0; i < pts.length - 1; i++) {
+      final p0 = pts[i];
+      final p1 = pts[i + 1];
+      final cx = (p0.dx + p1.dx) / 2;
+      linePath.cubicTo(cx, p0.dy, cx, p1.dy, p1.dx, p1.dy);
+    }
+
+    final areaPath = Path.from(linePath)
+      ..lineTo(pts.last.dx, size.height)
+      ..lineTo(pts.first.dx, size.height)
+      ..close();
+
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Brand.primary.withValues(alpha: 0.25), Brand.primary.withValues(alpha: 0.0)],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    canvas.drawPath(areaPath, fillPaint);
+
+    final strokePaint = Paint()
+      ..color = Brand.primary
+      ..strokeWidth = 2.8
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(linePath, strokePaint);
+
+    final hp = pts[highlightIndex];
+    canvas.drawLine(
+      Offset(hp.dx, hp.dy),
+      Offset(hp.dx, size.height),
+      Paint()
+        ..color = Brand.primary.withValues(alpha: 0.35)
+        ..strokeWidth = 2,
+    );
+    canvas.drawCircle(hp, 6.5, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      hp,
+      6.5,
+      Paint()
+        ..color = Brand.primary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AreaChartPainter old) => old.values != values || old.highlightIndex != highlightIndex;
 }

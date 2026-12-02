@@ -20,4 +20,5 @@ public final class Enums {
     public enum ReportReason { INAPPROPRIATE_BEHAVIOR, MAJOR_DELAY, AGGRESSIVE_BEHAVIOR, PAYMENT_ISSUE, DAMAGED_ORDER, RULES_VIOLATION, COMMUNICATION_ISSUE, OTHER }
     public enum ReportStatus { OPEN, REVIEWED, DISMISSED }
     public enum RewardType { FREE_DELIVERY, DISCOUNT, VOUCHER }
+    public enum PromotionType { PERCENTAGE, FIXED }
 }

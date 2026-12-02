@@ -34,15 +34,6 @@ import { IconComponent } from './icon';
           <input id="rf-image" name="imageUrl" class="input" type="url" placeholder="https://…" [ngModel]="imageUrl()" (ngModelChange)="imageUrl.set($event)" />
         </div>
         <div class="field">
-          <label for="rf-lat">Latitude</label>
-          <input id="rf-lat" name="lat" class="input" type="number" step="any" [class.invalid]="tried() && geoInvalid()" [ngModel]="lat()" (ngModelChange)="lat.set($event)" />
-        </div>
-        <div class="field">
-          <label for="rf-lng">Longitude</label>
-          <input id="rf-lng" name="lng" class="input" type="number" step="any" [class.invalid]="tried() && geoInvalid()" [ngModel]="lng()" (ngModelChange)="lng.set($event)" />
-          <span class="hint">Sert au calcul des distances et au suivi du livreur.</span>
-        </div>
-        <div class="field">
           <label for="rf-fee">Frais de livraison (DT)</label>
           <input id="rf-fee" name="fee" class="input" type="number" min="0" step="0.5" [ngModel]="fee()" (ngModelChange)="fee.set($event)" />
         </div>
@@ -115,7 +106,6 @@ export class RestaurantFormComponent implements OnInit {
   specInput = signal(''); tried = signal(false);
 
   groups = computed(() => Object.entries(this.catalog()?.restaurantTypes ?? {}));
-  geoInvalid = computed(() => (this.lat() === null) !== (this.lng() === null));
   flip = toggle;
 
   ngOnInit() {
@@ -137,7 +127,7 @@ export class RestaurantFormComponent implements OnInit {
 
   submit() {
     this.tried.set(true);
-    if (!this.name().trim() || this.types().length === 0 || this.geoInvalid()) return;
+    if (!this.name().trim() || this.types().length === 0) return;
     this.submitted.emit({
       name: this.name().trim(), description: this.description().trim() || null, address: this.address().trim() || null,
       phone: this.phone().trim() || null, imageUrl: this.imageUrl().trim() || null, latitude: this.lat(), longitude: this.lng(),
